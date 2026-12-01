@@ -15,6 +15,35 @@ namespace WebPortal.App_Code.BLL
 {
     public class bllSendMail
     {
+        public void SendSalarySlipEmail(string toAddress, string subject, string htmlBody, string attachmentPath, string attachmentName)
+        {
+            if (String.IsNullOrWhiteSpace(toAddress) || !File.Exists(attachmentPath))
+                throw new InvalidOperationException("The email recipient or attachment is unavailable.");
+            string password = GetPassword("ackdata");
+            if (String.IsNullOrWhiteSpace(password))
+                throw new InvalidOperationException("The email service is unavailable.");
+
+            using (MailMessage mail = new MailMessage())
+            using (SmtpClient client = new SmtpClient("smtp.office365.com", 587))
+            {
+                mail.To.Add(new MailAddress(toAddress));
+                mail.From = new MailAddress("ack@infinity-data.com", "Salary Slip", Encoding.UTF8);
+                mail.Subject = subject;
+                mail.SubjectEncoding = Encoding.UTF8;
+                mail.Body = "<html><body>" + htmlBody + "</body></html>";
+                mail.BodyEncoding = Encoding.UTF8;
+                mail.IsBodyHtml = true;
+                mail.Priority = MailPriority.High;
+                Attachment attachment = new Attachment(attachmentPath);
+                attachment.Name = attachmentName;
+                mail.Attachments.Add(attachment);
+                client.Credentials = new System.Net.NetworkCredential("ack@infinity-data.com", password);
+                client.EnableSsl = true;
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                client.Send(mail);
+            }
+        }
+
         public string GetPassword(string Username)
         {
             SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_GetEmailPassword");

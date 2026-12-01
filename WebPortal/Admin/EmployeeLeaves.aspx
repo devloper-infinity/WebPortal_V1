@@ -19,10 +19,10 @@
             z-index: 99999;
         }
 
-        .loading img {
-            max-width: 64px;
-            margin-bottom: 12px;
-        }
+            .loading img {
+                max-width: 64px;
+                margin-bottom: 12px;
+            }
 
         .leave-page {
             width: 100%;
@@ -77,30 +77,30 @@
             min-width: 0;
         }
 
-        .leave-field label {
-            display: block;
-            margin-bottom: 6px;
-            color: #344054;
-            font-size: 12px;
-            font-weight: 700;
-        }
+            .leave-field label {
+                display: block;
+                margin-bottom: 6px;
+                color: #344054;
+                font-size: 12px;
+                font-weight: 700;
+            }
 
-        .leave-field .form-control,
-        .leave-field select,
-        .leave-field textarea {
-            width: 100%;
-            min-height: 38px;
-            border: 1px solid #cad6e2;
-            border-radius: 6px;
-            box-shadow: none;
-            color: #172033;
-            font-size: 13px;
-        }
+            .leave-field .form-control,
+            .leave-field select,
+            .leave-field textarea {
+                width: 100%;
+                min-height: 38px;
+                border: 1px solid #cad6e2;
+                border-radius: 6px;
+                box-shadow: none;
+                color: #172033;
+                font-size: 13px;
+            }
 
-        .leave-field textarea {
-            min-height: 38px;
-            resize: vertical;
-        }
+            .leave-field textarea {
+                min-height: 38px;
+                resize: vertical;
+            }
 
         .leave-field--wide {
             grid-column: span 2;
@@ -174,17 +174,17 @@
             font-size: 12px;
         }
 
-        .leave-data-table thead th,
-        table.dataTable thead th {
-            background: #edf3f6 !important;
-            border-color: #d7e2ea !important;
-            border-bottom: 1px solid #d7e2ea !important;
-            color: #263342 !important;
-            font-size: 12px;
-            font-weight: 700;
-          /*  padding: 10px 12px !important;*/
-            white-space: nowrap;
-        }
+            .leave-data-table thead th,
+            table.dataTable thead th {
+                background: #edf3f6 !important;
+                border-color: #d7e2ea !important;
+                border-bottom: 1px solid #d7e2ea !important;
+                color: #263342 !important;
+                font-size: 12px;
+                font-weight: 700;
+                /*  padding: 10px 12px !important;*/
+                white-space: nowrap;
+            }
 
         /* DataTables creates a visual header clone when scrollX is enabled.
            Keep the original header in the scrolling body hidden. */
@@ -217,26 +217,26 @@
             padding: 0;
         }
 
-        .dataTables_wrapper .dataTables_filter {
-            margin: 0 18px 12px 0;
-            color: #64748b;
-            font-size: 12px;
-        }
+            .dataTables_wrapper .dataTables_filter {
+                margin: 0 18px 12px 0;
+                color: #64748b;
+                font-size: 12px;
+            }
 
-        .dataTables_wrapper .dataTables_filter input {
-            height: 34px;
-            min-width: 220px;
-            margin-left: 8px;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            padding: 6px 10px;
-        }
+                .dataTables_wrapper .dataTables_filter input {
+                    height: 34px;
+                    min-width: 220px;
+                    margin-left: 8px;
+                    border: 1px solid #cbd5e1;
+                    border-radius: 6px;
+                    padding: 6px 10px;
+                }
 
-        .dataTables_wrapper .dataTables_info {
-            padding: 12px 18px 0;
-            color: #64748b;
-            font-size: 12px;
-        }
+            .dataTables_wrapper .dataTables_info {
+                padding: 12px 18px 0;
+                color: #64748b;
+                font-size: 12px;
+            }
 
         .dataTables_paginate {
             float: left !important;
@@ -252,11 +252,11 @@
             padding: 5px 10px !important;
         }
 
-        .dataTables_wrapper .dataTables_paginate .paginate_button.current {
-            background: #1f6feb !important;
-            border-color: #1f6feb !important;
-            color: #fff !important;
-        }
+            .dataTables_wrapper .dataTables_paginate .paginate_button.current {
+                background: #1f6feb !important;
+                border-color: #1f6feb !important;
+                color: #fff !important;
+            }
 
         div.dt-buttons {
             position: static;
@@ -375,10 +375,10 @@
             font-weight: 700;
         }
 
-        .leave-waiting-content img {
-            width: 44px;
-            height: 44px;
-        }
+            .leave-waiting-content img {
+                width: 44px;
+                height: 44px;
+            }
 
         @media (max-width: 1199px) {
             .leave-form-grid,
@@ -456,8 +456,8 @@
     <script>
         $(document).ready(function () {
             var currentUserName = '<%= HttpContext.Current.User.Identity.Name.ToString() %>';
-            var fullAccessUsers = ['7036', '12', '216', '285', '8535', '9738', '277', '99', '8128', '291', '255', '7171', '9858','5879'];
-            var viewOnlyUsers = ['6836','8016']; // Add view-only employee codes here, e.g. ['123', '456'].
+            var fullAccessUsers = ['7036', '12', '216', '285', '8535', '9738', '277', '99', '8128', '291', '255', '7171', '9858', '5879', '375'];
+            var viewOnlyUsers = ['6836', '8016']; // Add view-only employee codes here, e.g. ['123', '456'].
             window.empleaveViewOnly = viewOnlyUsers.indexOf(currentUserName) !== -1;
 
             if (fullAccessUsers.indexOf(currentUserName) !== -1 || window.empleaveViewOnly) {
@@ -486,9 +486,19 @@
         });
 
         document.addEventListener("DOMContentLoaded", function () {
-            const today = new Date().toISOString().split("T")[0];
 
-            document.getElementById("empleave_fromdate").setAttribute("min", today);
+            const subDomain = $("#hdnSubdomain").val();
+            const minDate = new Date();
+
+            // Allow today's date only for Credit subdomain
+            if (subDomain !== "Credit") {
+                minDate.setDate(minDate.getDate() + 1);
+            }   
+
+            const formattedDate = minDate.getFullYear() + "-" + String(minDate.getMonth() + 1).padStart(2, "0") + "-" + String(minDate.getDate()).padStart(2, "0");
+
+            $("#empleave_fromdate").attr("min", formattedDate);
+
         });
     </script>
 
@@ -496,24 +506,28 @@
     <script src="<%= ResolveUrl("~/plugins/sweetalert2/sweetalert2.all.min.js") %>"></script>
 
 </asp:Content>
+
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
+
+    <asp:HiddenField ID="hdnSubdomain" runat="server" ClientIDMode="Static" />
+
     <div class="loading" id="load1">
         <img src="../images/Load_1.gif" />
         <div style="font-size: 12px; font-weight: bold;">One moment, please . . . .</div>
     </div>
-   <div class="dashboard-header">
-    <div class="d-flex justify-content-between align-items-start mb-1">
-        <div>
-            <div class="dashboard-title">
-                <i class="fas fa-calendar-alt mr-2"></i>
-                Employee Leaves
-            </div>
-            <div class="dashboard-subtitle">
-                Manage employee leave requests, track approvals, monitor leave balances, and review leave history.
+    <div class="dashboard-header">
+        <div class="d-flex justify-content-between align-items-start mb-1">
+            <div>
+                <div class="dashboard-title">
+                    <i class="fas fa-calendar-alt mr-2"></i>
+                    Employee Leaves
+                </div>
+                <div class="dashboard-subtitle">
+                    Manage employee leave requests, track approvals, monitor leave balances, and review leave history.
+                </div>
             </div>
         </div>
     </div>
-</div>
 
     <div class="leave-page" id="mainleaveuser">
         <div class="leave-shell">
@@ -758,7 +772,7 @@
                     </button>
                 </div>
                 <div class="modal-body">
-            
+
                     <div class="leave-modal-grid">
                         <div class="leave-field leave-hidden">
                             <label for="empleave_extend_code">Code</label>

@@ -3,9 +3,9 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
   <link rel="stylesheet" href="../plugins/sweetalert2/sweetalert2.min.css" />
-  <link rel="stylesheet" href="../Content/Housekeeping.css?v=1" />
+  <link rel="stylesheet" href="../Content/Housekeeping.css?v=4" />
   <script src="../plugins/sweetalert2/sweetalert2.all.min.js"></script>
-  <script src="../Scripts/Functions/HK_Common.js?v=17"></script>
+  <script src="../Scripts/Functions/HK_Common.js?v=21"></script>
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">

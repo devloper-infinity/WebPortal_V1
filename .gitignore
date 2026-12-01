@@ -413,6 +413,9 @@ FodyWeavers.xsd
 !/WebPortal/Admin/HK_ReportManagement.aspx.cs
 !/WebPortal/Admin/HK_ReportManagement.aspx.designer.cs
 !/WebPortal/Admin/HK_ConsolidatedPageBase.cs
+!/WebPortal/Admin/SendSalarySlip.aspx
+!/WebPortal/Admin/SendSalarySlip.aspx.cs
+!/WebPortal/Admin/SendSalarySlip.aspx.designer.cs
 !/WebPortal/Admin/BillingChannelMaster.aspx.cs
 !/WebPortal/Admin/BillingChannelMaster.aspx.designer.cs
 !/WebPortal/Admin/HRManpowerReport.aspx
@@ -543,6 +546,14 @@ FodyWeavers.xsd
 !/WebPortal/Scripts/Functions/HK_MasterManagement.js
 !/WebPortal/Scripts/Functions/HK_ActivityManagement.js
 !/WebPortal/Scripts/Functions/HK_ReportManagement.js
+!/WebPortal/Scripts/Functions/SendSalarySlip.js
+!/WebPortal/App_Code/BLL/bllSalarySlipDispatch.cs
+!/WebPortal/App_Code/BLL/bllSendMail.cs
+!/WebPortal/App_Code/DAL/dalSalarySlipDispatch.cs
+!/WebPortal/Dependencies/
+!/WebPortal/Dependencies/SalarySlipPdf/
+!/WebPortal/Dependencies/SalarySlipPdf/Select.HtmlToPdf.dll
+!/WebPortal/Dependencies/SalarySlipPdf/Select.Html.dep
 !/WebPortal/Scripts/Admin/
 /WebPortal/Scripts/Admin/*
 !/WebPortal/Scripts/Admin/ProjectBillingDetails.js

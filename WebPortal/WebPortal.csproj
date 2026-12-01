@@ -100,6 +100,11 @@
     <Reference Include="RBush, Version=4.0.0.0, Culture=neutral, PublicKeyToken=c77e27b81f4d0187, processorArchitecture=MSIL">
       <HintPath>..\packages\RBush.Signed.4.0.0\lib\net47\RBush.dll</HintPath>
     </Reference>
+    <Reference Include="Select.HtmlToPdf">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>Dependencies\SalarySlipPdf\Select.HtmlToPdf.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
     <Reference Include="SixLabors.Fonts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=d998eea7b14cab13, processorArchitecture=MSIL">
       <HintPath>..\packages\SixLabors.Fonts.1.0.0\lib\netstandard2.0\SixLabors.Fonts.dll</HintPath>
     </Reference>
@@ -6608,6 +6613,7 @@
     <Folder Include="OtherBillingDocuments\" />
     <Folder Include="OtherTaskDocuments\" />
     <Folder Include="ReportDocument\" />
+    <Folder Include="SalarySlip\" />
     <Folder Include="SearchDocuments\" />
     <Folder Include="SoftwareRequests\Configuration\" />
     <Folder Include="TempFiles\" />
@@ -6814,6 +6820,21 @@
     <Content Include="Scripts\Functions\HK_MasterManagement.js" />
     <Content Include="Scripts\Functions\HK_ActivityManagement.js" />
     <Content Include="Scripts\Functions\HK_ReportManagement.js" />
+    <Content Include="Scripts\Functions\SendSalarySlip.js" />
+    <Content Include="Dependencies\SalarySlipPdf\Select.Html.dep">
+      <TargetPath>Select.Html.dep</TargetPath>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Admin\SendSalarySlip.aspx" />
+    <Compile Include="Admin\SendSalarySlip.aspx.cs">
+      <DependentUpon>SendSalarySlip.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\SendSalarySlip.aspx.designer.cs">
+      <DependentUpon>SendSalarySlip.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="App_Code\BLL\bllSalarySlipDispatch.cs" />
+    <Compile Include="App_Code\DAL\dalSalarySlipDispatch.cs" />
     <Content Include="Database\Housekeeping\01_CreateTables.sql" />
     <Content Include="Database\Housekeeping\02_CreateIndexes.sql" />
     <Content Include="Database\Housekeeping\03_Procedures.sql" />

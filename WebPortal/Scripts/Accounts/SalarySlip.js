@@ -147,13 +147,16 @@ function LoadSalarySlip(empId, month, year) {
                 $('#lblHRA').text(d.HRA);
                 $('#lblHRA1').text(d.HRA1);
 
+                $('#lblOtherAllwnce').text(d.OtherAllowance1);
+                $('#lblOtherAllwnce1').text(d.OtherAllowance);
+
                 $('#lblMedicle').text(d.Medical);
                 $('#lblMedicle1').text(d.Medical1);
 
                 $('#lblTransportAllowance').text(d.TransportAllowance);
                 $('#lblTransportAllowance1').text(d.TransportAllowance1);
 
-                $('#lblEducationAllowance').text(d.EducationAllowance);
+                $('#lblEducationAllowance').text(d.EducationAllowance2);
                 $('#lblEducationAllowance1').text(d.EducationAllowance1);
 
                 $('#lblHostelAllowance').text(d.HostelAllowance);

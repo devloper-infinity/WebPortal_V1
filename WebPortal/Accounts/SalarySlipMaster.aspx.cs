@@ -9,6 +9,7 @@ using System.Net.Mail;
 using System.Text;
 using System.Web;
 using System.Web.Script.Serialization;
+using System.Web.Script.Services;
 using System.Web.Services;
 using System.Web.UI;
 using System.Web.UI.WebControls;
@@ -45,6 +46,30 @@ namespace WebPortal.Accounts
             JavaScriptSerializer ser = new JavaScriptSerializer();
             ser.MaxJsonLength = int.MaxValue;
             return ser.Serialize(rows);
+        }
+
+        [WebMethod(EnableSession = true), ScriptMethod(ResponseFormat = ResponseFormat.Json)]
+        public static object LoadRecords(string month, int year)
+        {
+            ValidateSalarySlipPeriod(month, year);
+            return WebPortal.Admin.SendSalarySlip.LoadRecords(month, year);
+        }
+
+        [WebMethod(EnableSession = true), ScriptMethod(ResponseFormat = ResponseFormat.Json)]
+        public static WebPortal.Admin.SendSalarySlip.ProcessResult ProcessEmployee(string code, string month, int year)
+        {
+            ValidateSalarySlipPeriod(month, year);
+            if (String.IsNullOrWhiteSpace(code) || code.Length > 100)
+                throw new HttpException(400, "Invalid employee selection.");
+            return WebPortal.Admin.SendSalarySlip.ProcessEmployee(code, month, year);
+        }
+
+        private static void ValidateSalarySlipPeriod(string month, int year)
+        {
+            DateTime parsedMonth;
+            if (!DateTime.TryParseExact(month, "MMMM", CultureInfo.InvariantCulture, DateTimeStyles.None, out parsedMonth) ||
+                year < 2000 || year > DateTime.UtcNow.Year + 1)
+                throw new HttpException(400, "Select a valid month and year.");
         }
 
 

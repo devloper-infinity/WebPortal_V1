@@ -26,7 +26,7 @@ namespace WebPortal.Admin
     {
         protected void Page_Load(object sender, EventArgs e)
         {
-
+            hdnSubdomain.Value = EmployeeInfo.Current.SubDomain;
         }
 
         #region Get Data
