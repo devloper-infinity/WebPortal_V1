@@ -380,10 +380,11 @@ namespace WebPortal.Admin
             html.Append("<tr><td><hr style='margin-top:2px;border:none;border-top:1px solid #999' /></td></tr><tr><td><div align='center' style='margin-top:-7px'><span class='salary-title'>Salary Slip</span></div></td></tr>");
             html.Append("<tr><td><hr style='margin-top:2px;border:none;border-top:1px solid #999' /></td></tr><tr><td><div align='center' style='margin-top:-5px'>Salary for the month of " + Enc(month) + " - " + year.ToString(CultureInfo.InvariantCulture) + "</div></td></tr><tr><td><hr style='margin-top:2px;border:none;border-top:1px solid #999' /></td></tr></table>");
 
-            html.Append("<table class='table1'><tr><td>Code :</td><td style='width:140px'>" + Enc(Value(slip, profile, "Code", "EmployeeCode")) + "</td><td rowspan='19' style='text-align:center'><img id='imgWatermark' class='watermark' style='opacity:0.12;width:160px;height:160px;display:block' src='" + watermark + "' /></td><td></td><td>Head Office :</td><td>" + Enc(Value(slip, profile, "Branch", "HeadOffice", "WorkingBranchName")) + "</td></tr>");
+            html.Append("<table class='table1'><tr><td>Code :</td><td style='width:140px'>" + Enc(Value(slip, profile, "Code", "EmployeeCode")) + "</td><td rowspan='20' style='text-align:center'><img id='imgWatermark' class='watermark' style='opacity:0.12;width:160px;height:160px;display:block' src='" + watermark + "' /></td><td></td><td>Head Office :</td><td>" + Enc(Value(slip, profile, "Branch", "HeadOffice", "WorkingBranchName")) + "</td></tr>");
             html.Append("<tr><td>Name :</td><td colspan='2'>" + Enc(name) + "</td><td></td><td>Department :</td><td>" + Enc(Value(slip, profile, "DepartmentName")) + "</td></tr>");
             html.Append("<tr><td>ESIC No.:</td><td>" + Enc(Value(slip, profile, "ESICNo")) + "</td><td></td><td>Designation:</td><td>" + Enc(Value(slip, profile, "DesignationName")) + "</td></tr>");
             html.Append("<tr><td>PF No.:</td><td>" + Enc(Value(slip, profile, "PFNo", "PFNo1")) + "</td><td></td><td>Total Days:</td><td>" + Enc(Value(slip, profile, "TotalDays", "ActualDays")) + "</td></tr>");
+            html.Append("<tr><td>UAN:</td><td>" + Enc(Value(slip, profile, "UAN")) + "</td><td></td><td></td><td></td></tr>");
             html.Append("<tr><td colspan='6'><hr style='margin-top:2px;border:none;border-top:1px solid #999' /></td></tr>");
             AddPair(html, "Basic+DA:", "BasicDA", "Basic+DA:", "BasicDA1", slip, profile);
             AddPair(html, "H.R.A.:", "HRA", "H.R.A.:", "HRA1", slip, profile);

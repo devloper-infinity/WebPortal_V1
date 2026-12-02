@@ -935,7 +935,13 @@
                                                 <td>Total Days:</td>
                                                 <td><span id="lblTotalDays"></span></td>
                                             </tr>
-
+                                            <tr>
+                                                <td>UAN:</td>
+                                                <td><span id="lblUAN"></span></td>
+                                                <td></td>
+                                                <td></td>
+                                                <td></td>
+                                            </tr>
                                             <tr>
                                                 <td colspan="6">
                                                     <hr style="margin-top: 2px; border: none; border-top: 1px solid #999;">

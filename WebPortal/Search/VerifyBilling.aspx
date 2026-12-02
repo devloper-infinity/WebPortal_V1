@@ -929,7 +929,7 @@
                     <div class="order-field">
                         <textarea id="VerifyOrdres_Remark" name="VerifyOrdres_Remark" class="form-control" textmode="MultiLine" rows="3"></textarea>
                     </div>
-                    <div class="verify-action-group">
+                    <div class="verify-action-group" style="display:none;">
                         <button type="button" id="VerifyOrdres_btnVerify" class="btn btn-primary" onclick="return VerifyOrdres_Verify();"><i class="fas fa-check-circle"></i>Verify</button>
                         <button type="button" id="VerifyOrdres_btnSendToAccount" class="btn btn-primary" onclick="return VerifyOrdres_SendToAccount();"><i class="fas fa-paper-plane"></i>Send To Accounts</button>
                     </div>

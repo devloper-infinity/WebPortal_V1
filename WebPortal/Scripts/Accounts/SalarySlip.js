@@ -138,7 +138,7 @@ function LoadSalarySlip(empId, month, year) {
                 $('#lblDesignation').text(d.DesignationName);
                 $('#lblPfNo').text(d.PFNo);
                 $('#lblTotalDays').text(d.TotalDays);
-
+                $('#lblUAN').text(d.UAN);
 
                 /* EARNINGS */
                 $('#lblbasicDA').text(d.BasicDA);
