@@ -12,7 +12,7 @@ CREATE TABLE dbo.OLTracking_Item(
  IsDeleted bit NOT NULL CONSTRAINT DF_OLTracking_Item_Delete DEFAULT(0),
  AddedBy int NOT NULL,AddedDate datetime NOT NULL CONSTRAINT DF_OLTracking_Item_AD DEFAULT(GETDATE()),
  UpdatedBy int NULL,UpdatedDate datetime NULL,
- CONSTRAINT UQ_OLTracking_Item UNIQUE(ProjectID,ItemNumber),
+ CONSTRAINT UQ_OLTracking_Item UNIQUE(ProjectID,DealNumber,ItemNumber),
  CONSTRAINT CK_OLTracking_Item_Status CHECK(ItemStatus IN ('Pending','Allocated','In Process','Hold','Completed'))
 );
 GO

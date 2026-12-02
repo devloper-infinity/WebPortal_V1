@@ -32,7 +32,7 @@ namespace WebPortal.TrackingSheet
             {
                 Access(projectId);
                 bllOLTracking tracking = new bllOLTracking();
-                tracking.ValidateManagerAllocation(projectId, processId, loanNumbers);
+                tracking.ValidateManagerAllocation(projectId, dealNumber, processId, loanNumbers);
                 int count = tracking.ManagerAllocate(projectId, dealNumber, processId, targetUserId, loanNumbers, OLTrackingWeb.UserId);
                 return new ManagerAllocationResult { Success = count > 0, AllocatedCount = count, Message = count + " order(s) allocated successfully." };
             }
@@ -85,7 +85,7 @@ namespace WebPortal.TrackingSheet
                         int canonicalProcessId = tracking.ResolveEffectiveProcessId(projectId, row.DealNumber, row.Process);
                         if (canonicalProcessId <= 0) throw new InvalidOperationException("Process is no longer configured for this deal.");
                         row.ProcessID = canonicalProcessId;
-                        tracking.ValidateManagerAllocation(projectId, canonicalProcessId, loan);
+                        tracking.ValidateManagerAllocation(projectId, row.DealNumber, canonicalProcessId, loan);
                         int capacityLimit = BulkCapacityLimit(row.Process, unlimited);
                         int count = tracking.ManagerAllocate(projectId, row.DealNumber, canonicalProcessId, row.UserID, loan, OLTrackingWeb.UserId, capacityLimit);
                         row.Status = count > 0 ? "Allocated" : "Failed"; row.Message = count > 0 ? "Allocated successfully." : "No order was allocated."; allocated += count;

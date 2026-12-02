@@ -219,8 +219,30 @@ namespace WebPortal.Admin
                 item.Table.Merge(table, true, MissingSchemaAction.Add);
             }
             foreach (ProjectTable item in result)
+            {
                 if (item.Project.Equals("694-010", StringComparison.OrdinalIgnoreCase)) Exclude694HoldOrders(item.Table);
+                if (item.Project.Equals("282", StringComparison.OrdinalIgnoreCase)) ExcludeCancelled282Orders(item.Table);
+            }
             return result;
+        }
+
+        private static void ExcludeCancelled282Orders(DataTable table)
+        {
+            DataColumn statusColumn = null;
+            foreach (DataColumn column in table.Columns)
+            {
+                string name = column.ColumnName.Replace(" ", "").Replace("_", "");
+                if (name.Equals("FinalStatus", StringComparison.OrdinalIgnoreCase) || name.Equals("Status", StringComparison.OrdinalIgnoreCase) || name.Equals("OrderStatus", StringComparison.OrdinalIgnoreCase))
+                { statusColumn = column; break; }
+            }
+            if (statusColumn == null) return;
+
+            for (int index = table.Rows.Count - 1; index >= 0; index--)
+            {
+                string status = Convert.ToString(table.Rows[index][statusColumn]).Trim();
+                if (status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase) || status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))
+                    table.Rows.RemoveAt(index);
+            }
         }
 
         private static void Exclude694HoldOrders(DataTable table)
@@ -240,6 +262,7 @@ namespace WebPortal.Admin
 
         private sealed class ProjectMetadata { public string Project { get; set; } public Dictionary<string, object> Summary { get; set; } }
         private sealed class ProjectTable { public string Project { get; set; } public DataTable Table { get; set; } public Dictionary<string, object> Summary { get; set; } }
+        private sealed class FteEmailConfiguration { public string To { get; set; } public string Cc { get; set; } }
 
         [WebMethod]
         public static string ExportAutoBilling(string domain, string billingCycle, string from, string to, string project)
@@ -272,18 +295,18 @@ namespace WebPortal.Admin
             // Configure one recipient email per Domain.
             var domainEmails = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                //  { "Title", "v.rohan@infinityinternationals.us" },
-                //{ "Valuation", "h.dashrath@infinityinternationals.us;s.santosh@infinityinternationals.us" },
-                //{ "Freight", "v.rohan@infinityinternationals.us" },
+                  { "Title", "anita@infinity-data.com" },
+                { "Valuation", "anita@infinity-data.com" },
+                { "Freight", "anita@infinity-data.com" },
+                { "FTE", "n.nilkanth@infinity-data.com" },
+                { "UnderwritingCredit", "n.nilkanth@infinity-data.com" },
+                { "UnderwritingServicing", "n.nilkanth@infinity-data.com" }
+                //{ "Title", "anita@infinity-data.com" },
+                //{ "Valuation", "anita@infinity-data.com" },
+                //{ "Freight", "anita@infinity-data.com" },
                 //{ "FTE", "anita@infinity-data.com" },
                 //{ "UnderwritingCredit", "anita@infinity-data.com" },
                 //{ "UnderwritingServicing", "anita@infinity-data.com" }
-                { "Title", "anita@infinity-data.com" },
-                { "Valuation", "anita@infinity-data.com" },
-                { "Freight", "anita@infinity-data.com" },
-                { "FTE", "anita@infinity-data.com" },
-                { "UnderwritingCredit", "anita@infinity-data.com" },
-                { "UnderwritingServicing", "anita@infinity-data.com" }
             };
             // Configure optional CC recipients per Domain; separate multiple addresses with comma or semicolon.
             var domainCcEmails = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -307,6 +330,14 @@ namespace WebPortal.Admin
             {
                 string project = item.Project;
                 DataTable table = item.Table;
+                string projectToEmail = email;
+                string projectCcEmail = ccEmail;
+                if (domain.Equals("FTE", StringComparison.OrdinalIgnoreCase))
+                {
+                    FteEmailConfiguration fteEmail = GetFteEmailConfiguration(project);
+                    projectToEmail = "n.nilkanth@infinity-data.com";
+                    projectCcEmail = fteEmail.Cc;
+                }
                 bool validateUpdate = (domain.Equals("Title", StringComparison.OrdinalIgnoreCase) && project != "364-005") || domain.Equals("Valuation", StringComparison.OrdinalIgnoreCase) || domain.Equals("Freight", StringComparison.OrdinalIgnoreCase) || domain.StartsWith("Underwriting", StringComparison.OrdinalIgnoreCase);
                 if (validateUpdate)
                 {
@@ -323,7 +354,8 @@ namespace WebPortal.Admin
                 string body = BuildAutoBillingEmailBody(domain, project, fromDate, summary);
                 using (var mail = new MailMessage()) using (var stream = new MemoryStream(attachment))
                 {
-                    AddRecipients(mail.To, email);
+                    AddRecipients(mail.To, projectToEmail);
+                    //if (domain.Equals("FTE", StringComparison.OrdinalIgnoreCase)) AddRecipients(mail.CC, projectCcEmail);
                     AddRecipients(mail.CC, ccEmail);
                     mail.Bcc.Add("n.nilkanth@infinity-data.com");
                     bool isFreight733 = domain.Equals("Freight", StringComparison.OrdinalIgnoreCase) && project == "733-002";
@@ -335,6 +367,31 @@ namespace WebPortal.Admin
                 sent++;
             }
             return Serialize(new { Message = sent + " project email(s) sent successfully." + (failed.Count > 0 ? " " + failed.Count + " project(s) were not updated and no email was sent." : ""), Failed = failed });
+        }
+
+        private static FteEmailConfiguration GetFteEmailConfiguration(string project)
+        {
+            const string sql = @"SELECT TOP 1 E.TOID,E.CCID
+FROM dbo.Project P
+INNER JOIN dbo.ClientBillingEmailMaster E ON E.ProjectID=P.ProjectID
+WHERE LTRIM(RTRIM(P.ProjectName))=LTRIM(RTRIM(@ProjectName))
+  AND ISNULL(P.IsDelete,0)=0
+  AND EXISTS(SELECT 1 FROM dbo.FTEUSerConfiguration F WHERE F.ProjectID=P.ProjectID)";
+            SqlCommand command = SQLHelper.GetCommand(CommandType.Text, sql);
+            SQLHelper.AddParamToSQLCmd(command, "@ProjectName", SqlDbType.NVarChar, 100, ParameterDirection.Input, project);
+            DataTable configuration = SQLHelper.ExecuteDataTableCmd(command);
+            if (configuration == null || configuration.Rows.Count == 0)
+                return new FteEmailConfiguration { To = "n.nilkanth@infinity-data.com", Cc = "" };
+
+            string to = Convert.ToString(configuration.Rows[0]["TOID"]).Trim();
+            if (string.IsNullOrWhiteSpace(to))
+                to = "n.nilkanth@infinity-data.com";
+
+            return new FteEmailConfiguration
+            {
+                To = to,
+                Cc = Convert.ToString(configuration.Rows[0]["CCID"]).Trim()
+            };
         }
 
         private static DataRow UpdateBillingProject(string domain, string project, DateTime from, DateTime to, int expectedCount, int employeeId)
@@ -400,7 +457,8 @@ namespace WebPortal.Admin
             string content;
             if (domain.Equals("FTE", StringComparison.OrdinalIgnoreCase))
             {
-                bool hasSummary = project == "6007-002" || project == "757-004" || project == "757-005";
+                bool hasSummary = project == "6007-002" || project == "282-002" || project == "6011" ||
+                    project == "6013-002" || project == "206-002" || project == "757-004" || project == "757-005";
                 content = hasSummary
                     ? "<p>Dear Sir/Madam,</p><p>Please find the monthly FTE billing details below.</p>" + Convert.ToString(summary) + "<p>Detailed billing data is attached for your review.</p><p>Regards,<br/>Infinity Data Technologies</p>"
                     : "<p>Dear Sir/Madam,</p><p>Please find attached <strong>" + HttpUtility.HtmlEncode(project) + "</strong> billing for the month of <strong>" + fromDate.ToString("MMMM-yyyy") + "</strong>.</p><p>Regards,<br/><strong>Infinity Data Technologies</strong></p>";

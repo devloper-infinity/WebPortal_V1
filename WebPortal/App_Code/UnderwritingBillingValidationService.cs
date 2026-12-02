@@ -17,18 +17,26 @@ namespace InfinityERP.UnderwritingBilling
             EnsureUnderwritingUser(employeeId);
             DateTime month = new DateTime(billingMonth.Year, billingMonth.Month, 1);
             DateTime cutoff = toDate.Date > month.AddMonths(1).AddDays(-1) ? month.AddMonths(1).AddDays(-1) : toDate.Date;
-            DataSet data = new DataSet();
-            using (SqlConnection connection = new SqlConnection(connectionString))
-            using (SqlCommand command = new SqlCommand("dbo.usp_GetAllProjectsBillingDetails", connection))
-            using (SqlDataAdapter adapter = new SqlDataAdapter(command))
+            DataSet data;
+            if (employeeId == 277 || employeeId == 6823)
             {
-                command.CommandType = CommandType.StoredProcedure;
-                command.CommandTimeout = 180;
-                command.Parameters.Add("@EmployeeID", SqlDbType.Int).Value = employeeId;
-                command.Parameters.Add("@Month", SqlDbType.NVarChar, 100).Value = month.ToString("MMMM", CultureInfo.InvariantCulture);
-                command.Parameters.Add("@Year", SqlDbType.Int).Value = month.Year;
-                command.Parameters.Add("@ToDate", SqlDbType.Date).Value = cutoff;
-                adapter.Fill(data);
+                data = LoadUnderwritingTrackerData(employeeId, month, cutoff);
+            }
+            else
+            {
+                data = new DataSet();
+                using (SqlConnection connection = new SqlConnection(connectionString))
+                using (SqlCommand command = new SqlCommand("dbo.usp_GetAllProjectsBillingDetails", connection))
+                using (SqlDataAdapter adapter = new SqlDataAdapter(command))
+                {
+                    command.CommandType = CommandType.StoredProcedure;
+                    command.CommandTimeout = 180;
+                    command.Parameters.Add("@EmployeeID", SqlDbType.Int).Value = employeeId;
+                    command.Parameters.Add("@Month", SqlDbType.NVarChar, 100).Value = month.ToString("MMMM", CultureInfo.InvariantCulture);
+                    command.Parameters.Add("@Year", SqlDbType.Int).Value = month.Year;
+                    command.Parameters.Add("@ToDate", SqlDbType.Date).Value = cutoff;
+                    adapter.Fill(data);
+                }
             }
 
             Dictionary<string, RemarkInfo> remarks = LoadRemarks(data, month);
@@ -43,6 +51,147 @@ namespace InfinityERP.UnderwritingBilling
                 result.PendingLoans.AddRange(project.PendingLoans);
             }
             return result;
+        }
+
+        private DataSet LoadUnderwritingTrackerData(int employeeId, DateTime fromDate, DateTime toDate)
+        {
+            DataSet result = new DataSet();
+            using (SqlConnection connection = new SqlConnection(connectionString))
+            {
+                connection.Open();
+                foreach (UnderwritingTrackerProject project in LoadUnderwritingTrackerProjects(connection, employeeId))
+                {
+                    List<UnderwritingTrackerField> fields = LoadUnderwritingTrackerFields(connection, project.ProjectID);
+                    UnderwritingTrackerField dispatchField = fields.Find(delegate(UnderwritingTrackerField field)
+                    {
+                        string name = NormalizeColumnName(field.FieldName);
+                        return name == "dispatchdate" || name == "dispatcheddate";
+                    });
+                    if (dispatchField == null) continue;
+
+                    DataTable table = BuildUnderwritingTrackerTable(project, fields);
+                    using (SqlCommand command = new SqlCommand(@"
+SELECT item.ItemID,item.DealNumber,item.ItemNumber,batch.EntryDate,
+       value.FieldConfigId,value.FieldValue,dispatchValue.FieldValue AS DispatchDate
+FROM dbo.OLTracking_Item item
+INNER JOIN (SELECT DISTINCT ItemID,EntryDate FROM dbo.OLTracking_ImportBatchItem) batch ON batch.ItemID=item.ItemID
+INNER JOIN dbo.OLTracking_ImportItemValue dispatchValue
+        ON dispatchValue.ItemID=item.ItemID AND dispatchValue.FieldConfigId=@DispatchFieldID
+LEFT JOIN dbo.OLTracking_ImportItemValue value ON value.ItemID=item.ItemID
+LEFT JOIN dbo.WBT_ProjectTrackingFieldConfig field
+       ON field.FieldConfigId=value.FieldConfigId AND field.ProjectID=@ProjectID
+      AND field.IsDeleted=0 AND ISNULL(field.IsBillingField,0)=0
+WHERE item.ProjectID=@ProjectID AND item.IsDeleted=0
+  AND CASE WHEN ISDATE(dispatchValue.FieldValue)=1 THEN CONVERT(date,dispatchValue.FieldValue) END BETWEEN @FromDate AND @ToDate
+  AND (value.FieldConfigId IS NULL OR field.FieldConfigId IS NOT NULL)
+ORDER BY batch.EntryDate,item.ItemID,field.DisplayOrder,field.FieldConfigId;", connection))
+                    {
+                        command.CommandTimeout = 180;
+                        command.Parameters.Add("@ProjectID", SqlDbType.Int).Value = project.ProjectID;
+                        command.Parameters.Add("@DispatchFieldID", SqlDbType.Int).Value = dispatchField.FieldConfigID;
+                        command.Parameters.Add("@FromDate", SqlDbType.Date).Value = fromDate.Date;
+                        command.Parameters.Add("@ToDate", SqlDbType.Date).Value = toDate.Date;
+                        FillUnderwritingTrackerRows(command, table, project, fields);
+                    }
+                    if (table.Rows.Count > 0) result.Tables.Add(table);
+                }
+            }
+            return result;
+        }
+
+        private static List<UnderwritingTrackerProject> LoadUnderwritingTrackerProjects(SqlConnection connection, int employeeId)
+        {
+            const string sql = @"
+;WITH LatestInvoice AS
+(
+    SELECT invoice.ProjectID,
+           ROW_NUMBER() OVER(PARTITION BY invoice.ProjectID ORDER BY CONVERT(date,invoice.AddedDate) DESC,invoice.InvoiceID DESC) AS RowNo
+    FROM InfinityBilling_UW.dbo.InfinityBilling_InvoiceMaster invoice
+    WHERE DATEDIFF(month,CONVERT(date,invoice.AddedDate),CONVERT(date,GETDATE()))<=3
+)
+SELECT DISTINCT project.ProjectID,LTRIM(RTRIM(project.ProjectName)) ProjectName
+FROM dbo.UserProjectConfiguration userProject
+INNER JOIN dbo.Project project ON project.ProjectID=userProject.ProjectID
+INNER JOIN LatestInvoice invoice ON invoice.ProjectID=userProject.ProjectID AND invoice.RowNo=1
+WHERE ((@EmployeeID=277 AND project.SubdomainID=19) OR (@EmployeeID=6823 AND project.SubdomainID=15))
+  AND ISNULL(project.IsDelete,0)=0
+ORDER BY ProjectName;";
+            List<UnderwritingTrackerProject> projects = new List<UnderwritingTrackerProject>();
+            using (SqlCommand command = new SqlCommand(sql, connection))
+            {
+                command.CommandTimeout = 180;
+                command.Parameters.Add("@EmployeeID", SqlDbType.Int).Value = employeeId;
+                using (SqlDataReader reader = command.ExecuteReader()) while (reader.Read())
+                    projects.Add(new UnderwritingTrackerProject { ProjectID = reader.GetInt32(0), ProjectName = Convert.ToString(reader[1]).Trim() });
+            }
+            return projects;
+        }
+
+        private static List<UnderwritingTrackerField> LoadUnderwritingTrackerFields(SqlConnection connection, int projectId)
+        {
+            const string sql = @"
+SELECT FieldConfigId,FieldName
+FROM dbo.WBT_ProjectTrackingFieldConfig
+WHERE ProjectID=@ProjectID AND IsDeleted=0 AND ISNULL(IsBillingField,0)=0
+ORDER BY DisplayOrder,FieldConfigId;";
+            List<UnderwritingTrackerField> fields = new List<UnderwritingTrackerField>();
+            using (SqlCommand command = new SqlCommand(sql, connection))
+            {
+                command.Parameters.Add("@ProjectID", SqlDbType.Int).Value = projectId;
+                using (SqlDataReader reader = command.ExecuteReader()) while (reader.Read())
+                    fields.Add(new UnderwritingTrackerField { FieldConfigID = reader.GetInt32(0), FieldName = Convert.ToString(reader[1]).Trim() });
+            }
+            return fields;
+        }
+
+        private static DataTable BuildUnderwritingTrackerTable(UnderwritingTrackerProject project, List<UnderwritingTrackerField> fields)
+        {
+            DataTable table = new DataTable("Project_" + project.ProjectID.ToString(CultureInfo.InvariantCulture));
+            table.Columns.Add("Project #", typeof(string));
+            table.Columns.Add("__ProjectID", typeof(int));
+            table.Columns.Add("Deal #", typeof(string));
+            table.Columns.Add("Loan #", typeof(string));
+            table.Columns.Add("Order Date", typeof(DateTime));
+            foreach (UnderwritingTrackerField field in fields)
+                if (!String.IsNullOrWhiteSpace(field.FieldName) && !IsBaseTrackerField(field.FieldName) && !table.Columns.Contains(field.FieldName)) table.Columns.Add(field.FieldName, typeof(string));
+            table.Columns.Add("__DispatchDate", typeof(string));
+            return table;
+        }
+
+        private static void FillUnderwritingTrackerRows(SqlCommand command, DataTable table, UnderwritingTrackerProject project, List<UnderwritingTrackerField> fields)
+        {
+            Dictionary<int, string> fieldNames = new Dictionary<int, string>();
+            foreach (UnderwritingTrackerField field in fields) if (table.Columns.Contains(field.FieldName)) fieldNames[field.FieldConfigID] = field.FieldName;
+            Dictionary<string, DataRow> rows = new Dictionary<string, DataRow>(StringComparer.OrdinalIgnoreCase);
+            using (SqlDataReader reader = command.ExecuteReader()) while (reader.Read())
+            {
+                long itemId = Convert.ToInt64(reader["ItemID"]);
+                DateTime entryDate = Convert.ToDateTime(reader["EntryDate"]).Date;
+                string key = itemId.ToString(CultureInfo.InvariantCulture) + "|" + entryDate.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+                DataRow row;
+                if (!rows.TryGetValue(key, out row))
+                {
+                    row = table.NewRow();
+                    row["Project #"] = project.ProjectName; row["__ProjectID"] = project.ProjectID;
+                    row["Deal #"] = Convert.ToString(reader["DealNumber"]); row["Loan #"] = Convert.ToString(reader["ItemNumber"]);
+                    row["Order Date"] = entryDate; row["__DispatchDate"] = Convert.ToString(reader["DispatchDate"]);
+                    table.Rows.Add(row); rows.Add(key, row);
+                }
+                if (reader["FieldConfigId"] != DBNull.Value)
+                {
+                    string fieldName;
+                    if (fieldNames.TryGetValue(Convert.ToInt32(reader["FieldConfigId"]), out fieldName)) row[fieldName] = Convert.ToString(reader["FieldValue"]);
+                }
+            }
+        }
+
+        private static bool IsBaseTrackerField(string name)
+        {
+            string normalized = NormalizeColumnName(name);
+            return normalized == "project" || normalized == "projectno" || normalized == "projectnumber" ||
+                   normalized == "deal" || normalized == "dealno" || normalized == "dealnumber" ||
+                   normalized == "loan" || normalized == "loanno" || normalized == "loannumber" ||
+                   normalized == "orderdate" || normalized == "entrydate";
         }
 
         public bool HasBlockingPending(int employeeId, DateTime billingMonth, DateTime toDate)
@@ -214,6 +363,8 @@ namespace InfinityERP.UnderwritingBilling
         private static string Key(int id, string deal, string loan) { return id + "|" + (deal ?? "").Trim() + "|" + (loan ?? "").Trim(); }
         private static string Text(object value) { if (value == null || value == DBNull.Value) return ""; if (value is DateTime) { DateTime d = (DateTime)value; return d.TimeOfDay == TimeSpan.Zero ? d.ToString("dd-MMM-yyyy") : d.ToString("dd-MMM-yyyy HH:mm"); } return Convert.ToString(value, CultureInfo.InvariantCulture); }
         private static void EnsureUnderwritingUser(int id) { if (id != 277 && id != 6823 && id != 255 && id != 6 && id != 40 && id != 318) throw new UnauthorizedAccessException("Billing validation is restricted to authorized users."); }
+        private sealed class UnderwritingTrackerProject { public int ProjectID; public string ProjectName; }
+        private sealed class UnderwritingTrackerField { public int FieldConfigID; public string FieldName; }
     }
 
     internal sealed class RemarkInfo { public string Signature, Remark, AddedBy; public DateTime RemarkDate; }

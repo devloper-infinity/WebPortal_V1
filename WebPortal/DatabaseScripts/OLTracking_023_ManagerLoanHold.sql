@@ -41,11 +41,34 @@ AFTER INSERT,UPDATE
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    /*
+       A manager hold blocks entering a process or changing an active
+       allocation.  It must not block maintenance-only updates such as
+       recalculating UniqueCombination/UniqueCombinationHash after tracking
+       field configuration changes.
+
+       Rows without a matching deleted row are inserts and are always treated
+       as allocation changes.  For updates, compare only the columns that can
+       change the loan's allocation or process state.
+    */
     IF EXISTS
     (
         SELECT 1 FROM inserted changed
+        LEFT JOIN deleted previous ON previous.AssignmentID=changed.AssignmentID
         JOIN dbo.OLTracking_LoanHold loanHold ON loanHold.ItemID=changed.ItemID
         WHERE loanHold.ResumedDate IS NULL
+          AND
+          (
+              previous.AssignmentID IS NULL
+              OR ISNULL(changed.ItemID,-1)<>ISNULL(previous.ItemID,-1)
+              OR ISNULL(changed.ProjectID,-1)<>ISNULL(previous.ProjectID,-1)
+              OR ISNULL(changed.ProcessID,-1)<>ISNULL(previous.ProcessID,-1)
+              OR ISNULL(changed.UserID,-1)<>ISNULL(previous.UserID,-1)
+              OR ISNULL(changed.LoanNumber,N'')<>ISNULL(previous.LoanNumber,N'')
+              OR ISNULL(changed.AssignmentStatus,'')<>ISNULL(previous.AssignmentStatus,'')
+              OR ISNULL(changed.IsCurrent,0)<>ISNULL(previous.IsCurrent,0)
+          )
     )
         THROW 50160,'This loan is on manager hold and cannot enter or change a process until it is resumed.',1;
 END;

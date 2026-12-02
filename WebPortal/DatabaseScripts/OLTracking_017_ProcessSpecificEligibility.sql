@@ -111,15 +111,12 @@ BEGIN
             WHERE UserID=@UserID AND IsCurrent=1 AND AssignmentStatus IN('Pending','In Process'))>=2
             THROW 50110,'You already have two pending/in-process loans. Complete or hold one before allocating another.',1;
 
-        IF EXISTS(SELECT 1 FROM dbo.OLTracking_Assignment WITH(UPDLOCK,HOLDLOCK)
-                  WHERE LoanNumber=@LoanNumber AND ProcessID=@ProcessID AND IsCurrent=1)
-            THROW 50112,'This loan and process combination is already allocated to another user.',1;
-
         DECLARE @StageNo int=(SELECT StageNo FROM dbo.OLTracking_EffectiveProcessFlow(@ProjectID,@DealNumber) WHERE ProcessID=@ProcessID);
         IF @StageNo IS NULL THROW 50111,'Selected process is not configured in the tracking flow.',1;
 
         DECLARE @ItemID bigint=(SELECT TOP(1) ItemID FROM dbo.OLTracking_Item WITH(UPDLOCK,HOLDLOCK)
                                 WHERE ProjectID=@ProjectID AND ItemNumber=@LoanNumber AND IsDeleted=0
+                                  AND LTRIM(RTRIM(ISNULL(DealNumber,'')))=LTRIM(RTRIM(ISNULL(@DealNumber,'')))
                                 ORDER BY ItemID);
         IF @ItemID IS NULL
         BEGIN
@@ -128,7 +125,7 @@ BEGIN
             SET @ItemID=SCOPE_IDENTITY();
         END
         ELSE
-            UPDATE dbo.OLTracking_Item SET DealNumber=NULLIF(@DealNumber,''),CurrentProcessID=@ProcessID,
+            UPDATE dbo.OLTracking_Item SET CurrentProcessID=@ProcessID,
                 UpdatedBy=@UserID,UpdatedDate=GETDATE() WHERE ItemID=@ItemID;
 
         IF EXISTS(SELECT 1 FROM dbo.OLTracking_Assignment

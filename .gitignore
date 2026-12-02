@@ -519,6 +519,14 @@ FodyWeavers.xsd
 !/WebPortal/App_Code/DAL/
 /WebPortal/App_Code/BLL/*
 /WebPortal/App_Code/DAL/*
+!/WebPortal/Accounts/IncrementProposalWizard.aspx
+!/WebPortal/Accounts/IncrementProposalWizard.aspx.cs
+!/WebPortal/Accounts/IncrementProposalWizard.aspx.designer.cs
+!/WebPortal/App_Code/BLL/bllIncrementProposalWizard.cs
+!/WebPortal/App_Code/DAL/dalIncrementProposalWizard.cs
+!/WebPortal/Content/IncrementProposalWizard.css
+!/WebPortal/Scripts/Accounts/
+!/WebPortal/Scripts/Accounts/IncrementProposalWizard.js
 !/WebPortal/App_Code/BLL/bllInfinityFeedbackRca.cs
 !/WebPortal/App_Code/BLL/bllCCUserMapping.cs
 !/WebPortal/App_Code/DAL/dalInfinityFeedbackRca.cs
@@ -538,6 +546,8 @@ FodyWeavers.xsd
 !/WebPortal/TrackingSheet/ManagerDashboard.Snd.js
 !/WebPortal/Scripts/
 /WebPortal/Scripts/*
+!/WebPortal/Scripts/Accounts/
+!/WebPortal/Scripts/Accounts/IncrementProposalWizard.js
 !/WebPortal/Scripts/AuthorizationClient.js
 !/WebPortal/Scripts/Functions/
 /WebPortal/Scripts/Functions/*

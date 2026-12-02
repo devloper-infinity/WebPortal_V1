@@ -252,6 +252,25 @@
         .feedback-row-action:hover { background: #1d4ed8; }
         .feedback-row-action.delete { margin-left: 5px; background: #dc2626; }
 
+        .review-pending-message {
+            display: none;
+            margin: 0 0 16px;
+            padding: 12px 14px;
+            border: 1px solid #fbbf24;
+            border-radius: 12px;
+            color: #92400e;
+            background: #fffbeb;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .my-btn:disabled, .btn:disabled {
+            cursor: not-allowed !important;
+            opacity: .55 !important;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
         .drop-zone {
             /* min-height: 126px;*/
             border: 1.5px dashed #8ab4ff;
@@ -452,7 +471,7 @@
         }
     </style>
 
-    <script src="../Scripts/US/LMSearch.js?v=20261019.17"></script>
+    <script src='../Scripts/US/LMSearch.js?v=<%= System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/US/LMSearch.js")).Ticks %>'></script>
 
     <script>
         $(document).ready(function () {
@@ -573,26 +592,30 @@
             <div class="condition-card-body">
                 <div class="main-container">
 
+                    <div id="lmsearchdetails_reviewpending" class="review-pending-message" role="alert" style="display:block;">
+                        The review process has not yet been completed. Please contact the administrator.
+                    </div>
+
                     <div class="my-row">
                         <div class="my-col-6">
                             <label><b>Client</b></label>
-                            <input type="text" id="lmsearchdetails_client" name="lmsearchdetails_client" class="my-input form-control" />
+                            <input type="text" id="lmsearchdetails_client" name="lmsearchdetails_client" class="my-input form-control" readonly="readonly" aria-readonly="true" />
                         </div>
                     </div>
                     <div class="my-row">
                         <div class="my-col-6">
                             <label><b>Reviewer:</b></label>
-                            <input type="text" id="lmsearchdetails_qcername" name="lmsearchdetails_qcername" class="my-input form-control" />
+                            <input type="text" id="lmsearchdetails_qcername" name="lmsearchdetails_qcername" class="my-input form-control" readonly="readonly" aria-readonly="true" />
                         </div>
                         <div class="my-col-6">
                             <label><b>Date Reviewed:</b></label>
-                            <input type="text" id="lmsearchdetails_qcerdate" name="lmsearchdetails_qcerdate" class="my-input form-control" />
+                            <input type="text" id="lmsearchdetails_qcerdate" name="lmsearchdetails_qcerdate" class="my-input form-control" readonly="readonly" aria-readonly="true" />
                         </div>
                     </div>
                     <div class="my-row">
                         <div class="my-col-6">
                             <label><b>Loan ID</b></label>
-                            <input type="text" id="lmsearchdetails_loanid" name="lmsearchdetails_loanid" class="my-input form-control" />
+                            <input type="text" id="lmsearchdetails_loanid" name="lmsearchdetails_loanid" class="my-input form-control" readonly="readonly" aria-readonly="true" />
                         </div>
                         <div class="my-col-6">
                             <label><b>Task</b></label>
@@ -695,13 +718,13 @@
                         <div class="my-row">
                             <div class="my-col-12 action-row">
                                 <input type="hidden" id="lmsearchdetails_editkey" value="" />
-                                <button type="button" id="lmsearchdetails_btnsubmit" name="lmsearchdetails_btnsubmit" class="my-btn primary btn btn-primary" onclick="return LMSearchDetails.submit();">
+                                <button type="button" id="lmsearchdetails_btnsubmit" name="lmsearchdetails_btnsubmit" class="my-btn primary btn btn-primary" disabled="disabled" onclick="return LMSearchDetails.submit();">
                                     <i class="fas fa-plus"></i>&nbsp; Add
                                 </button>
                                 <button type="button" id="lmsearchdetails_btncanceledit" class="my-btn btn btn-secondary" style="display:none" onclick="return LMSearchDetails.cancelEdit();">
                                     <i class="fas fa-times"></i>&nbsp; Cancel Edit
                                 </button>
-                                <button type="button" id="lmsearchdetails_btncomplete" name="lmsearchdetails_btncomplete" class="my-btn primary btn btn-primary" onclick="return LMSearchDetails.complete();">
+                                <button type="button" id="lmsearchdetails_btncomplete" name="lmsearchdetails_btncomplete" class="my-btn primary btn btn-primary" disabled="disabled" onclick="return LMSearchDetails.complete();">
                                     <i class="fas fa-check"></i>&nbsp; Complete Loan
                                 </button>
                             </div>

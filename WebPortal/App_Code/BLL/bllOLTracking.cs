@@ -118,8 +118,8 @@ namespace WebPortal.App_Code.BLL
         {
             return dal.ManagerAllocate(projectId, dealNumber, processId, targetUserId, loanNumbers, managerId, capacityLimit);
         }
-        public void ValidateManagerAllocation(int projectId, int processId, string[] loanNumbers)
-        { dal.ValidateManagerAllocation(projectId, processId, loanNumbers); }
+        public void ValidateManagerAllocation(int projectId, string dealNumber, int processId, string[] loanNumbers)
+        { dal.ValidateManagerAllocation(projectId, dealNumber, processId, loanNumbers); }
 
         public DataTable GetManagerDetail(int projectId, string dealNumber, int processId, int userId, string status, string productivityType, DateTime? fromDate, DateTime? toDate)
         { return dal.GetManagerDetail(projectId, dealNumber, processId, userId, status, productivityType, fromDate, toDate); }

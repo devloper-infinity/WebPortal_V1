@@ -247,6 +247,22 @@
         return lmsearchdetails_pad(lmsearchdetails_date.getMonth() + 1) + "/" + lmsearchdetails_pad(lmsearchdetails_date.getDate()) + "/" + lmsearchdetails_date.getFullYear();
     }
 
+    function lmsearchdetails_reviewIsComplete() {
+        return $.trim(lmsearchdetails_value("qcername")).length > 0;
+    }
+
+    function lmsearchdetails_applyReviewState() {
+        var lmsearchdetails_isComplete = lmsearchdetails_reviewIsComplete();
+        $(lmsearchdetails_element("btnsubmit")).prop("disabled", !lmsearchdetails_isComplete);
+        $(lmsearchdetails_element("btncomplete")).prop("disabled", !lmsearchdetails_isComplete);
+        $(lmsearchdetails_element("reviewpending")).toggle(!lmsearchdetails_isComplete);
+        $("#lmsearchdetails_table .lmsearchdetails_edit").prop("disabled", !lmsearchdetails_isComplete);
+    }
+
+    function lmsearchdetails_showReviewPendingMessage() {
+        NativePopup.fire("Review pending", "The review process has not yet been completed. Please contact the administrator.", "warning");
+    }
+
     function lmsearchdetails_bindUser() {
         lmsearchdetails_post("GetLoggedInUser", {}, function (lmsearchdetails_result) {
             var lmsearchdetails_data = lmsearchdetails_parse(lmsearchdetails_result);
@@ -272,6 +288,7 @@
             lmsearchdetails_element("loanid").value = lmsearchdetails_loanID;
             lmsearchdetails_element("qcername").value = lmsearchdetails_loan.taskAssignedUser || "";
             lmsearchdetails_element("qcerdate").value = lmsearchdetails_formatDate(lmsearchdetails_loan.completedDate);
+            lmsearchdetails_applyReviewState();
             lmsearchdetails_element("clientinfo").innerHTML = "Feedback Information for - <b style='color:green;'>" + lmsearchdetails_escape(lmsearchdetails_client) + "</b>";
             lmsearchdetails_bindTasks();
         });
@@ -337,9 +354,14 @@
             TaskName: lmsearchdetails_taskName
         }, function (lmsearchdetails_result) {
             var lmsearchdetails_data = lmsearchdetails_parse(lmsearchdetails_result);
-            if (!lmsearchdetails_data.length) return;
-            lmsearchdetails_element("qcername").value = lmsearchdetails_data[0].taskAssignedUser || "";
-            lmsearchdetails_element("qcerdate").value = lmsearchdetails_formatDate(lmsearchdetails_data[0].completedDate);
+            if (lmsearchdetails_data.length) {
+                lmsearchdetails_element("qcername").value = lmsearchdetails_data[0].taskAssignedUser || "";
+                lmsearchdetails_element("qcerdate").value = lmsearchdetails_formatDate(lmsearchdetails_data[0].completedDate);
+            } else {
+                lmsearchdetails_element("qcername").value = "";
+                lmsearchdetails_element("qcerdate").value = "";
+            }
+            lmsearchdetails_applyReviewState();
         });
     }
 
@@ -366,12 +388,14 @@
             var lmsearchdetails_table = "#lmsearchdetails_table";
             if ($.fn.DataTable.isDataTable(lmsearchdetails_table)) $(lmsearchdetails_table).DataTable().destroy();
             $(lmsearchdetails_table).empty().DataTable({ data: lmsearchdetails_rows, columns: lmsearchdetails_columns, paging: true, searching: true, scrollX: true, autoWidth: false });
+            lmsearchdetails_applyReviewState();
             $(lmsearchdetails_table).off("click", ".lmsearchdetails_edit").on("click", ".lmsearchdetails_edit", function () { lmsearchdetails_edit(parseInt($(this).attr("data-index"), 10)); });
             $(lmsearchdetails_table).off("click", ".lmsearchdetails_delete").on("click", ".lmsearchdetails_delete", function () { lmsearchdetails_delete(parseInt($(this).attr("data-index"), 10), lmsearchdetails_processID); });
         });
     }
 
     function lmsearchdetails_submit() {
+        if (!lmsearchdetails_reviewIsComplete()) { lmsearchdetails_showReviewPendingMessage(); return false; }
         var lmsearchdetails_task = lmsearchdetails_element("task");
         var lmsearchdetails_processID = parseInt(lmsearchdetails_task.value, 10) || 0;
         var lmsearchdetails_taskName = lmsearchdetails_task.options[lmsearchdetails_task.selectedIndex].text;
@@ -418,6 +442,7 @@
     }
 
     function lmsearchdetails_edit(lmsearchdetails_index) {
+        if (!lmsearchdetails_reviewIsComplete()) { lmsearchdetails_showReviewPendingMessage(); return false; }
         var lmsearchdetails_row = lmsearchdetails_rows[lmsearchdetails_index];
         if (!lmsearchdetails_row) return false;
         lmsearchdetails_element("editkey").value = lmsearchdetails_row["Feedback Key"] || "";
@@ -449,6 +474,7 @@
     }
 
     function lmsearchdetails_complete() {
+        if (!lmsearchdetails_reviewIsComplete()) { lmsearchdetails_showReviewPendingMessage(); return false; }
         var lmsearchdetails_task = lmsearchdetails_element("task");
         if (!lmsearchdetails_task.value) { NativePopup.fire("Validation", "Please select task.", "warning"); return false; }
         lmsearchdetails_post("CompleteLoan", {

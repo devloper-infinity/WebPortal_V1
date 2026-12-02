@@ -121,6 +121,7 @@
                             { data: 'TotalMonths' },
                             { data: 'Basic' },
                             { data: 'HRA' },
+                            { data: 'OtherAllowanceSalary' },
                             { data: 'AttendanceBonusSTD' },
                             { data: 'Salary' },
                             { data: 'ActualDays' },
@@ -129,6 +130,7 @@
                             { data: 'PartialDay' },
                             { data: 'Basic1' },
                             { data: 'HRA1' },
+                            { data: 'OtherAllowance' },
                             { data: 'AttendanceBonus' },
                             { data: 'Incentive1' },
                             { data: 'SalaryArrears' },
@@ -270,6 +272,7 @@
                             <th class="sort border-top ps-3" style="text-wrap: nowrap;">Total Months</th>
                             <th class="sort border-top ps-3" style="text-wrap: nowrap;">Basic</th>
                             <th class="sort border-top ps-3" style="text-wrap: nowrap;">HRA</th>
+                            <th class="sort border-top ps-3" style="text-wrap: nowrap;">Other Allowance</th>
                             <th class="sort border-top ps-3" style="text-wrap: nowrap;">Attendance Bonus</th>
                             <th class="sort border-top ps-3" style="text-wrap: nowrap;">Salary</th>
                             <th class="sort border-top ps-3" style="text-wrap: nowrap;">Total Days</th>
@@ -278,6 +281,7 @@
                             <th class="sort border-top ps-3" style="text-wrap: nowrap;">Actual Partial Days</th>
                             <th class="sort border-top ps-3" style="text-wrap: nowrap;">Calculated Basic</th>
                             <th class="sort border-top ps-3" style="text-wrap: nowrap;">Calculated HRA</th>
+                            <th class="sort border-top ps-3" style="text-wrap: nowrap;">Calculated Other Allowance</th>
                             <th class="sort border-top ps-3" style="text-wrap: nowrap;">Calculated Attendance Bonus</th>
                             <th class="sort border-top ps-3" style="text-wrap: nowrap;">Special Incentive</th>
                             <th class="sort border-top ps-3" style="text-wrap: nowrap;">Salary Arrears</th>
@@ -300,6 +304,8 @@
                             <th class="sort border-top ps-3" style="text-wrap: nowrap;">Feedback Count</th>
                         </tr>
                         <tr>
+                            <th class="sort border-top ps-3" style="text-wrap: nowrap;"></th>
+                            <th class="sort border-top ps-3" style="text-wrap: nowrap;"></th>
                             <th class="sort border-top ps-3" style="text-wrap: nowrap;"></th>
                             <th class="sort border-top ps-3" style="text-wrap: nowrap;"></th>
                             <th class="sort border-top ps-3" style="text-wrap: nowrap;"></th>
