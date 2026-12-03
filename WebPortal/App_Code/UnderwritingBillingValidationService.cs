@@ -161,7 +161,8 @@ ORDER BY DisplayOrder,FieldConfigId;";
         private static void FillUnderwritingTrackerRows(SqlCommand command, DataTable table, UnderwritingTrackerProject project, List<UnderwritingTrackerField> fields)
         {
             Dictionary<int, string> fieldNames = new Dictionary<int, string>();
-            foreach (UnderwritingTrackerField field in fields) if (table.Columns.Contains(field.FieldName)) fieldNames[field.FieldConfigID] = field.FieldName;
+            foreach (UnderwritingTrackerField field in fields)
+                if (!IsBaseTrackerField(field.FieldName) && table.Columns.Contains(field.FieldName)) fieldNames[field.FieldConfigID] = field.FieldName;
             Dictionary<string, DataRow> rows = new Dictionary<string, DataRow>(StringComparer.OrdinalIgnoreCase);
             using (SqlDataReader reader = command.ExecuteReader()) while (reader.Read())
             {

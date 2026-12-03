@@ -222,6 +222,29 @@ namespace WebPortal.App_Code.DAL
             DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
             return dt;
         }
+
+        public DataTable GetAllIncrementDifferenceForApproval(string Month, int year)
+        {
+            SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_GetIncrementDefferenceCalculationForApproval");
+            SQLHelper.AddParamToSQLCmd(cmd, "@Month", System.Data.SqlDbType.NVarChar, 100, System.Data.ParameterDirection.Input, Month);
+            SQLHelper.AddParamToSQLCmd(cmd, "@Year", System.Data.SqlDbType.BigInt, 10, System.Data.ParameterDirection.Input, year);
+            return SQLHelper.ExecuteDataTableCmd(cmd);
+        }
+
+        public int InsertMonthlyIncrementDifference(Hashtable htParam)
+        {
+            SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_InsertMonthIncrementDifference");
+            SQLHelper.AddParamToSQLCmd(cmd, "@Code", System.Data.SqlDbType.NVarChar, 100, System.Data.ParameterDirection.Input, htParam["Code"]);
+            SQLHelper.AddParamToSQLCmd(cmd, "@EffectiveMonth", System.Data.SqlDbType.NVarChar, 100, System.Data.ParameterDirection.Input, htParam["EffectiveMonth"]);
+            SQLHelper.AddParamToSQLCmd(cmd, "@EffectiveYear", System.Data.SqlDbType.NVarChar, 100, System.Data.ParameterDirection.Input, htParam["EffectiveYear"]);
+            SQLHelper.AddParamToSQLCmd(cmd, "@TotalDays", System.Data.SqlDbType.Decimal, 10, System.Data.ParameterDirection.Input, htParam["TotalDays"]);
+            SQLHelper.AddParamToSQLCmd(cmd, "@GrossDifference", System.Data.SqlDbType.Decimal, 10, System.Data.ParameterDirection.Input, htParam["GrossDifference"]);
+            SQLHelper.AddParamToSQLCmd(cmd, "@ActualDifference", System.Data.SqlDbType.Decimal, 10, System.Data.ParameterDirection.Input, htParam["ActualDifference"]);
+            SQLHelper.AddParamToSQLCmd(cmd, "@ApprovedBy", System.Data.SqlDbType.BigInt, 10, System.Data.ParameterDirection.Input, htParam["ApprovedBy"]);
+            SQLHelper.AddParamToSQLCmd(cmd, "@ReturnValue", System.Data.SqlDbType.BigInt, 10, System.Data.ParameterDirection.ReturnValue, null);
+            SQLHelper.ExecuteNonQueryCmd(cmd);
+            return Convert.ToInt32(cmd.Parameters["@ReturnValue"].Value);
+        }
         public int InsertBonus(Hashtable htParam)
         {
             SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_InsertBonus");

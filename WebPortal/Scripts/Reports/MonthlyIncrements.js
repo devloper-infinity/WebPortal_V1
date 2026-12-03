@@ -151,24 +151,43 @@ function monincdiff_bindgrid() {
                 "serverSide": false,
                 "data": dataArray,
                 columns: [
-                    { data: 'Code' },
-                    { data: 'NAME' },
-                    { data: 'Branch' },
-                    { data: 'Department' },
-                    { data: 'DomainName' },
-                    { data: 'BankName' },
-                    { data: 'AccountNumber' },
-                    { data: 'IFSCCode' },
-                    { data: 'Salary' },
-                    { data: 'Percentage' },
-                    { data: 'LastIncMonth' },
-                    { data: 'NextIncrementDue' },
-                    { data: 'MONTH' },
-                    { data: 'YEAR' },
-                    { data: 'TotalDays' },
-                    { data: 'ActualDifference' },
-                    { data: 'DaywiseDifference' },
-                    { data: 'DifferenceTotal' }
+                    {
+                        data: null,
+                        orderable: false,
+                        searchable: false,
+                        render: function (data, type, row) {
+                            if (type !== 'display') {
+                                return '';
+                            }
+
+                            return '<input type="checkbox" class="monincdiff_rowCheck" />';
+                        }
+                    },
+                    { data: 'Code', defaultContent: '' },
+                    { data: 'NAME', defaultContent: '' },
+                    { data: 'CompanyName', defaultContent: '' },
+                    { data: 'Branch', defaultContent: '' },
+                    { data: 'Department', defaultContent: '' },
+                    { data: 'BankName', defaultContent: '' },
+                    { data: 'AccountNumber', defaultContent: '' },
+                    {
+                        data: null,
+                        render: function (data, type, row) {
+                            return row.TotalNoOfDays != null ? row.TotalNoOfDays : (row.TotalDays || '');
+                        }
+                    },
+                    {
+                        data: null,
+                        render: function (data, type, row) {
+                            return row.GrossDifferenceTotal != null ? row.GrossDifferenceTotal : (row.ActualDifference || '');
+                        }
+                    },
+                    {
+                        data: null,
+                        render: function (data, type, row) {
+                            return row.DifferenceTotal != null ? row.DifferenceTotal : (row.DaywiseDifference || '');
+                        }
+                    }
                 ],
                 fnCreatedRow: function (nRow, aData, iDataIndex) {
                     $(nRow).children("td").css("text-wrap", "nowrap");
@@ -195,6 +214,83 @@ function monincdiff_bindgrid() {
 
     return false;
 }
+
+function monincdiff_approve() {
+    if (!$.fn.DataTable.isDataTable('#monincdiff_table')) {
+        return false;
+    }
+
+    var table = $('#monincdiff_table').DataTable();
+    var increments = [];
+
+    $('#monincdiff_table .monincdiff_rowCheck:checked').each(function () {
+        var rowData = table.row($(this).closest('tr')).data();
+        if (rowData) {
+            increments.push({
+                Code: rowData.Code,
+                EffectiveMonth: $('#monincdiff_month').val(),
+                EffectiveYear: parseInt($('#monincdiff_year').val(), 10),
+                TotalDays: rowData.TotalNoOfDays != null ? rowData.TotalNoOfDays : rowData.TotalDays,
+                GrossDifference: rowData.GrossDifferenceTotal != null ? rowData.GrossDifferenceTotal : rowData.ActualDifference,
+                ActualDifference: rowData.DifferenceTotal != null ? rowData.DifferenceTotal : rowData.DaywiseDifference
+            });
+        }
+    });
+
+    if (increments.length === 0) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'No employee selected',
+            text: 'Please select at least one employee.'
+        });
+        return false;
+    }
+
+    $('#load1').show();
+    $('#monincdiff_btnApprove').prop('disabled', true);
+
+    $.ajax({
+        url: 'IncrementReport.aspx/ApproveIncrementDifferences',
+        type: 'POST',
+        data: JSON.stringify({ increments: increments }),
+        dataType: 'json',
+        contentType: 'application/json; charset=utf-8',
+        success: function (response) {
+            var result = response.d;
+            Swal.fire({
+                icon: result.Status === 1 ? 'success' : 'error',
+                title: result.Status === 1 ? 'Approved' : 'Approval failed',
+                text: result.Message
+            }).then(function () {
+                if (result.Status === 1) {
+                    $('#monincdiff_chkAll').prop('checked', false);
+                    monincdiff_bindgrid();
+                }
+            });
+        },
+        error: function (xhr) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Approval failed',
+                text: xhr.responseJSON && xhr.responseJSON.Message
+                    ? xhr.responseJSON.Message
+                    : 'Please try again or contact the administrator.'
+            });
+        },
+        complete: function () {
+            $('#load1').hide();
+            $('#monincdiff_btnApprove').prop('disabled', false);
+        }
+    });
+
+    return false;
+}
+
+$(document)
+    .off('change.incrementDifferenceApproval', '#monincdiff_chkAll')
+    .on('change.incrementDifferenceApproval', '#monincdiff_chkAll', function () {
+        $('#monincdiff_table .monincdiff_rowCheck').prop('checked', this.checked);
+    });
 
 function getattendancebounusattributes(ddl) {
     var istrue = ddl.options[ddl.selectedIndex].value;
