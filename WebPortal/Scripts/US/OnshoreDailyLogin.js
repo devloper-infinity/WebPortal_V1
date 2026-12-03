@@ -425,6 +425,29 @@ function openBreakModal(employeeId) {
     });
 }
 
+// let osdlTimer = null;
+// function startSimpleLiveTimer(inTimeString) {
+//     if (!inTimeString) return;
+
+//     $("#osdlCurrentLogin").text(inTimeString);
+
+//     if (osdlTimer) clearInterval(osdlTimer);
+//     let p = inTimeString.split(":");
+//     let loginTotalSec = (parseInt(p[0] || 0) * 3600) + (parseInt(p[1] || 0) * 60) + parseInt(p[2] || 0);
+//     osdlTimer = setInterval(function () {
+//         let now = new Date();
+//         let currentTotalSec = (now.getHours() * 3600) + (now.getMinutes() * 60) + now.getSeconds();
+
+//         let diffSec = currentTotalSec - loginTotalSec;
+//         if (diffSec < 0) diffSec = 0;
+//         let h = String(Math.floor(diffSec / 3600)).padStart(2, '0');
+//         let m = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+//         let s = String(diffSec % 60).padStart(2, '0');
+
+//         $("#osdlUptoTime").text(h + ":" + m + ":" + s);
+//     }, 1000);
+// }
+
 let osdlTimer = null;
 function startSimpleLiveTimer(inTimeString) {
     if (!inTimeString) return;
@@ -434,12 +457,13 @@ function startSimpleLiveTimer(inTimeString) {
     if (osdlTimer) clearInterval(osdlTimer);
     let p = inTimeString.split(":");
     let loginTotalSec = (parseInt(p[0] || 0) * 3600) + (parseInt(p[1] || 0) * 60) + parseInt(p[2] || 0);
+
     osdlTimer = setInterval(function () {
-        let now = new Date();
-        let currentTotalSec = (now.getHours() * 3600) + (now.getMinutes() * 60) + now.getSeconds();
+        let estParts = formatEstTime(getOnshoreDailyLoginClockNow()).split(":");
+        let currentTotalSec = (parseInt(estParts[0] || 0) * 3600) + (parseInt(estParts[1] || 0) * 60) + (parseInt(estParts[2] || 0));
 
         let diffSec = currentTotalSec - loginTotalSec;
-        if (diffSec < 0) diffSec = 0; 
+        if (diffSec < 0) diffSec = 0;
         let h = String(Math.floor(diffSec / 3600)).padStart(2, '0');
         let m = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
         let s = String(diffSec % 60).padStart(2, '0');
