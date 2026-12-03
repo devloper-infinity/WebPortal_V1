@@ -251,13 +251,14 @@ function loadOnshoreDailyLogs() {
                 var activeRecord = null;
                 if (data && data.length > 0) {
                     activeRecord = data.find(function (row) {
-                        return !row.OutTime || row.OutTime === "" || row.OutTime === "NA";
+                        // return !row.OutTime || row.OutTime === "" || row.OutTime === "NA";
+                        return row.Date === todayDate && (!row.OutTime || row.OutTime === "" || row.OutTime === "NA");
                     });
                 }
 
                 var employeeId = activeRecord ? activeRecord.ID : null;
 
-                console.log("Active Record ID:", employeeId);
+              //  console.log("Active Record ID:", employeeId);
 
                 $.ajax({
                     type: "POST",
