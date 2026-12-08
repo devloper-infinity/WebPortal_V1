@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
+using System.Web;
 using System.Web.Script.Serialization;
 using System.Web.Services;
 using System.Web.UI;
@@ -15,24 +16,34 @@ namespace WebPortal.Admin
     {
         protected void Page_Load(object sender, EventArgs e) { }
         [WebMethod]
-        public static string GetManpowerData()
+        public static string GetManpowerData(int Month, int Year)
         {
-            DataTable table = new bllMaster()
-                .GetCurrentManpowerSummary("All") ?? new DataTable();
+            if (Month < 1 || Month > 12 || Year < 2000 || Year > 2100)
+                throw new HttpException(400, "Select a valid reporting month and year.");
+
+            DataTable table = new bllMaster().GetCurrentManpowerSummary("All") ?? new DataTable();
+
+            DateTime noticeFromDate = new DateTime(Year, Month, 1).AddMonths(-1).AddDays(25);
+            DateTime noticeToDate = new DateTime(Year, Month, 25);
+            Dictionary<string, int> noticePeriodCounts = GetNoticePeriodCounts(noticeFromDate, noticeToDate.AddDays(1));
+            if (!table.Columns.Contains("NoticePeriod")) table.Columns.Add("NoticePeriod", typeof(int));
+            foreach (DataRow row in table.Rows)
+            {
+                string branch = Read(row, "BranchName", "Location", "Branch");
+                int count;
+                row["NoticePeriod"] = noticePeriodCounts.TryGetValue(branch, out count) ? count : 0;
+            }
 
             DataTable employees = new DataTable();
 
             // Salary cycle: 26th previous month to 25th current month
             DateTime today = DateTime.Today;
 
-            DateTime fromDate = new DateTime(
-                today.Year, today.Month, 1).AddMonths(-1).AddDays(25);
+            DateTime fromDate = new DateTime(today.Year, today.Month, 1).AddMonths(-1).AddDays(25);
 
-            DateTime toDate = new DateTime(
-                today.Year, today.Month, 25);
+            DateTime toDate = new DateTime(today.Year, today.Month, 25);
 
-            using (SqlConnection connection =
-                new SqlConnection(SQLHelper.ConnectionString))
+            using (SqlConnection connection = new SqlConnection(SQLHelper.ConnectionString))
             using (SqlDataAdapter adapter = new SqlDataAdapter(@"
         SELECT
             e.*,
@@ -75,12 +86,8 @@ namespace WebPortal.Admin
         WHERE e.JobType IN ('Work From Home', 'Work From Office')
     ", connection))
             {
-                adapter.SelectCommand.Parameters.Add(
-                    "@FromDate", SqlDbType.Date).Value = fromDate;
-
-                adapter.SelectCommand.Parameters.Add(
-                    "@ToDate", SqlDbType.Date).Value = toDate;
-
+                adapter.SelectCommand.Parameters.Add("@FromDate", SqlDbType.Date).Value = fromDate;
+                adapter.SelectCommand.Parameters.Add("@ToDate", SqlDbType.Date).Value = toDate;
                 adapter.Fill(employees);
             }
 
@@ -95,6 +102,58 @@ namespace WebPortal.Admin
                 Details = ToRows(employees),
                 GeneratedOn = DateTime.Now.ToString("dd-MMM-yyyy hh:mm tt")
             });
+        }
+
+        private static Dictionary<string, int> GetNoticePeriodCounts(DateTime fromDate, DateTime toDateExclusive)
+        {
+            var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            using (SqlConnection connection = new SqlConnection(SQLHelper.ConnectionString))
+            using (SqlCommand command = new SqlCommand(@"
+                ;WITH ParsedResignations AS
+                (
+                    SELECT IR.EmployeeID,
+                           IR.Status AS ResignationStatus,
+                           CASE WHEN ISDATE(IR.ResignationDate) = 1
+                                THEN CONVERT(date, IR.ResignationDate) END AS ResignationDate,
+                           CASE WHEN ISDATE(IR.LastWorkingDate) = 1
+                                THEN CONVERT(date, IR.LastWorkingDate) END AS LastWorkingDate,
+                           IR.AddedDate,
+                           IR.ResignationId
+                    FROM dbo.InitiateResignation IR
+                ),
+                PeriodResignations AS
+                (
+                    SELECT EmployeeID, ResignationStatus, ResignationDate, LastWorkingDate,
+                           ROW_NUMBER() OVER
+                           (
+                               PARTITION BY IR.EmployeeID
+                               ORDER BY IR.AddedDate DESC, IR.ResignationId DESC
+                           ) AS RowNumber
+                    FROM ParsedResignations IR
+                    WHERE ResignationDate >= @FromDate
+                      AND ResignationDate < @ToDateExclusive
+                )
+                SELECT ISNULL(B.BranchName, 'Unassigned') AS BranchName,
+                       COUNT(DISTINCT E.EmployeeID) AS NoticePeriod
+                FROM PeriodResignations R
+                INNER JOIN dbo.EmployeeInfo E ON E.EmployeeID = R.EmployeeID
+                LEFT JOIN dbo.Branch B ON B.BranchID = E.WorkingBranch
+                WHERE R.RowNumber = 1
+                  AND R.ResignationStatus IN ('Accept', 'Pending')
+                  AND R.LastWorkingDate >= CONVERT(date, GETDATE())
+                  AND ISNULL(E.IsDelete, 0) = 0
+                  AND E.Company = 1
+                  AND E.JobType IN ('Work From Home', 'Work From Office')
+                GROUP BY ISNULL(B.BranchName, 'Unassigned')", connection))
+            {
+                command.Parameters.Add("@FromDate", SqlDbType.Date).Value = fromDate.Date;
+                command.Parameters.Add("@ToDateExclusive", SqlDbType.Date).Value = toDateExclusive.Date;
+                connection.Open();
+                using (SqlDataReader reader = command.ExecuteReader())
+                    while (reader.Read())
+                        counts[Convert.ToString(reader["BranchName"])] = Convert.ToInt32(reader["NoticePeriod"]);
+            }
+            return counts;
         }
 
         [WebMethod]
