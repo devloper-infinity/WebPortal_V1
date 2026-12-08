@@ -246,7 +246,7 @@ VALUES (@ProjectID, @FileName, @TotalRows, 0, 0, 'Processing', @UserID, GETDATE(
                             batchId = Convert.ToInt64(batch.ExecuteScalar());
                         }
 
-                        System.Collections.Generic.HashSet<string> importedItemNumbers = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        System.Collections.Generic.HashSet<string> importedItemKeys = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
                         DataView distinctRows = new DataView(values);
                         DataTable rowNumbers = distinctRows.ToTable(true, "ImportRowNumber", "EntryDate");
                         foreach (DataRow importedRow in rowNumbers.Rows)
@@ -259,14 +259,16 @@ VALUES (@ProjectID, @FileName, @TotalRows, 0, 0, 'Processing', @UserID, GETDATE(
                                 throw new InvalidOperationException("Import row " + importRowNumber + " does not contain a Loan # or Order # field marked For Import.");
                             if (string.IsNullOrWhiteSpace(dealNumber))
                                 throw new InvalidOperationException("Import row " + importRowNumber + " does not contain a Deal # field marked For Import.");
-                            if (!importedItemNumbers.Add(itemNumber))
-                                throw new InvalidOperationException("Loan/Order '" + itemNumber + "' occurs more than once in the import file.");
+                            string itemKey = dealNumber.Trim() + "\u001f" + itemNumber.Trim();
+                            if (!importedItemKeys.Add(itemKey))
+                                throw new InvalidOperationException("Deal/Loan '" + dealNumber + " / " + itemNumber + "' occurs more than once in the import file.");
 
                             long itemId;
                             using (SqlCommand saveItem = new SqlCommand(@"
 DECLARE @ItemID bigint;
 SELECT @ItemID = ItemID FROM dbo.OLTracking_Item WITH (UPDLOCK, HOLDLOCK)
-WHERE ProjectID = @ProjectID AND ItemNumber = @ItemNumber;
+WHERE ProjectID = @ProjectID AND ItemNumber = @ItemNumber
+  AND LTRIM(RTRIM(ISNULL(DealNumber, ''))) = LTRIM(RTRIM(ISNULL(@DealNumber, '')));
 IF @ItemID IS NULL
 BEGIN
     INSERT dbo.OLTracking_Item

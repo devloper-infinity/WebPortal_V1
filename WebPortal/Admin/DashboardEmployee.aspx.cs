@@ -301,6 +301,149 @@ namespace WebPortal.Admin
         }
 
         [WebMethod]
+        public static object GetPendingUserFeedbacks()
+        {
+            int employeeId = int.Parse(HttpContext.Current.User.Identity.Name);
+            const string query = @"
+                SET NOCOUNT ON;
+                ;WITH EmployeePseudo AS
+                (
+                    SELECT TOP (1) LTRIM(RTRIM(PsuedoName)) AS PsuedoName
+                    FROM dbo.EmployeeConfiguration WITH (NOLOCK)
+                    WHERE EmployeeID = @EmployeeID
+                      AND ISNULL(IsDelete, 0) = 0
+                      AND NULLIF(LTRIM(RTRIM(PsuedoName)), '') IS NOT NULL
+                    ORDER BY EmpConfigrationID DESC
+                ), Feedbacks AS
+                (
+                    SELECT 'ImportedFeedbacks' AS SourceTable, FeedbackID,
+                        CONVERT(nvarchar(500), Client) AS Client,
+                        CONVERT(nvarchar(500), [Loan Number]) AS LoanNumber,
+                        CONVERT(nvarchar(100), [Date Reviewed]) AS OrderDate,
+                        CONVERT(nvarchar(500), [UW Name]) AS UWName,
+                        CONVERT(nvarchar(500), [QC Name]) AS QCName,
+                        CONVERT(nvarchar(max), Finding) AS Finding,
+                        CONVERT(nvarchar(200), Severity) AS Severity,
+                        CASE
+                            WHEN ISDATE(CONVERT(nvarchar(100), [Feedback Received Date])) = 1 THEN CONVERT(datetime, [Feedback Received Date])
+                            WHEN ISDATE(CONVERT(nvarchar(100), [QC Date])) = 1 THEN CONVERT(datetime, [QC Date])
+                            WHEN ISDATE(CONVERT(nvarchar(100), [Date Reviewed])) = 1 THEN CONVERT(datetime, [Date Reviewed])
+                            ELSE AddedDate
+                        END AS EffectiveDate
+                    FROM dbo.ImportedFeedbacks WITH (NOLOCK)
+                    WHERE ISNULL(LTRIM(RTRIM([Finding Status])), '') NOT IN ('Agree', 'Disagree')
+                      AND UPPER(LTRIM(RTRIM(ISNULL(Severity, '')))) IN ('CRITICAL', 'NON CRITICAL')
+                    UNION ALL
+                    SELECT 'ImportedFeedbacks_Servicing', FeedbackID,
+                        CONVERT(nvarchar(500), Client), CONVERT(nvarchar(500), [Loan Number]),
+                        CONVERT(nvarchar(100), [Date Reviewed]), CONVERT(nvarchar(500), [UW Name]),
+                        CONVERT(nvarchar(500), [QC Name]), CONVERT(nvarchar(max), Finding),
+                        CONVERT(nvarchar(200), Severity),
+                        CASE
+                            WHEN ISDATE(CONVERT(nvarchar(100), [Feedback Received Date])) = 1 THEN CONVERT(datetime, [Feedback Received Date])
+                            WHEN ISDATE(CONVERT(nvarchar(100), [QC Date])) = 1 THEN CONVERT(datetime, [QC Date])
+                            WHEN ISDATE(CONVERT(nvarchar(100), [Date Reviewed])) = 1 THEN CONVERT(datetime, [Date Reviewed])
+                            ELSE AddedDate
+                        END
+                    FROM dbo.ImportedFeedbacks_Servicing WITH (NOLOCK)
+                    WHERE ISNULL(LTRIM(RTRIM([Finding Status])), '') NOT IN ('Agree', 'Disagree')
+                      AND UPPER(LTRIM(RTRIM(ISNULL(Severity, '')))) IN ('CRITICAL', 'NON CRITICAL')
+                )
+                SELECT f.SourceTable, f.FeedbackID, f.Client, f.LoanNumber, f.OrderDate,
+                    f.UWName, f.QCName, f.Finding, f.Severity
+                FROM Feedbacks f
+                CROSS JOIN EmployeePseudo employee
+                WHERE f.EffectiveDate >= CONVERT(datetime, '20261201', 112)
+                  AND UPPER(LTRIM(RTRIM(f.UWName))) = UPPER(employee.PsuedoName)
+                ORDER BY f.EffectiveDate, f.FeedbackID;";
+
+            List<Dictionary<string, object>> rows = new List<Dictionary<string, object>>();
+            using (SqlConnection connection = new SqlConnection(SQLHelper.ConnectionString))
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                command.Parameters.Add("@EmployeeID", SqlDbType.Int).Value = employeeId;
+                connection.Open();
+                using (SqlDataReader reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        Dictionary<string, object> row = new Dictionary<string, object>();
+                        for (int i = 0; i < reader.FieldCount; i++)
+                            row[reader.GetName(i)] = reader.IsDBNull(i) ? "" : reader.GetValue(i);
+                        rows.Add(row);
+                    }
+                }
+            }
+            return rows;
+        }
+
+        [WebMethod]
+        public static object SaveUserFeedbackResponse(string sourceTable, long feedbackId, string action, string remark)
+        {
+            int employeeId = int.Parse(HttpContext.Current.User.Identity.Name);
+            action = Convert.ToString(action).Trim();
+            remark = Convert.ToString(remark).Trim();
+
+            if (feedbackId <= 0 || (action != "Agree" && action != "Disagree"))
+                throw new ArgumentException("Please select Agree or Disagree.");
+            if (remark.Length > 2000)
+                throw new ArgumentException("Remark cannot exceed 2000 characters.");
+            if (sourceTable != "ImportedFeedbacks" && sourceTable != "ImportedFeedbacks_Servicing")
+                throw new ArgumentException("Invalid feedback source.");
+
+            string query = string.Format(@"
+                SET NOCOUNT ON;
+                UPDATE feedback
+                   SET [Finding Status] = @Action,
+                       [Finding Remark] = @Remark
+                FROM dbo.{0} feedback
+                WHERE feedback.FeedbackID = @FeedbackID
+                  AND ISNULL(LTRIM(RTRIM(feedback.[Finding Status])), '') NOT IN ('Agree', 'Disagree')
+                  AND UPPER(LTRIM(RTRIM(ISNULL(feedback.Severity, '')))) IN ('CRITICAL', 'NON CRITICAL')
+                  AND CASE
+                          WHEN ISDATE(CONVERT(nvarchar(100), feedback.[Feedback Received Date])) = 1 THEN CONVERT(datetime, feedback.[Feedback Received Date])
+                          WHEN ISDATE(CONVERT(nvarchar(100), feedback.[QC Date])) = 1 THEN CONVERT(datetime, feedback.[QC Date])
+                          WHEN ISDATE(CONVERT(nvarchar(100), feedback.[Date Reviewed])) = 1 THEN CONVERT(datetime, feedback.[Date Reviewed])
+                          ELSE feedback.AddedDate
+                      END >= CONVERT(datetime, '20261201', 112)
+                  AND EXISTS
+                  (
+                      SELECT 1
+                      FROM dbo.EmployeeConfiguration employee WITH (NOLOCK)
+                      WHERE employee.EmployeeID = @EmployeeID
+                        AND ISNULL(employee.IsDelete, 0) = 0
+                        AND NULLIF(LTRIM(RTRIM(employee.PsuedoName)), '') IS NOT NULL
+                        AND employee.EmpConfigrationID =
+                        (
+                            SELECT TOP (1) latest.EmpConfigrationID
+                            FROM dbo.EmployeeConfiguration latest WITH (NOLOCK)
+                            WHERE latest.EmployeeID = @EmployeeID
+                              AND ISNULL(latest.IsDelete, 0) = 0
+                              AND NULLIF(LTRIM(RTRIM(latest.PsuedoName)), '') IS NOT NULL
+                            ORDER BY latest.EmpConfigrationID DESC
+                        )
+                        AND UPPER(LTRIM(RTRIM(employee.PsuedoName))) = UPPER(LTRIM(RTRIM(feedback.[UW Name])))
+                  );
+                SELECT @@ROWCOUNT;", sourceTable);
+
+            int affected;
+            using (SqlConnection connection = new SqlConnection(SQLHelper.ConnectionString))
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                command.Parameters.Add("@EmployeeID", SqlDbType.Int).Value = employeeId;
+                command.Parameters.Add("@FeedbackID", SqlDbType.BigInt).Value = feedbackId;
+                command.Parameters.Add("@Action", SqlDbType.NVarChar, 20).Value = action;
+                command.Parameters.Add("@Remark", SqlDbType.NVarChar, 2000).Value = remark;
+                connection.Open();
+                affected = Convert.ToInt32(command.ExecuteScalar());
+            }
+
+            if (affected != 1)
+                throw new InvalidOperationException("This feedback was already submitted or is no longer available.");
+            return new { Success = true };
+        }
+
+        [WebMethod]
         public static string GetTodayBirthdays()
         {
             DataTable dt1 = new bllMaster().GetBirthdayList();

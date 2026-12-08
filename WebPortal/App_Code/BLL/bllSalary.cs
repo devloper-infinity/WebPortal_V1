@@ -150,6 +150,16 @@ namespace WebPortal.App_Code.BLL
             return dalSalary.GetAllIncrementDifferenceForReport(Month, year);
         }
 
+        public DataTable GetAllIncrementDifferenceForApproval(string Month, int year)
+        {
+            return dalSalary.GetAllIncrementDifferenceForApproval(Month, year);
+        }
+
+        public int InsertMonthlyIncrementDifference(Hashtable htParam)
+        {
+            return dalSalary.InsertMonthlyIncrementDifference(htParam);
+        }
+
         public int InsertBonus(Hashtable htParam)
         {
             return dalSalary.InsertBonus(htParam);

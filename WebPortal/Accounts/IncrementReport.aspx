@@ -524,7 +524,7 @@
                                         </td>
                                         <td style="width: 100px;">
                                             <button id="monincdiff_btnShow" class="btn btn-primary" onclick="return monincdiff_bindgrid();">Show</button>
-
+                                            <button id="monincdiff_btnApprove" class="btn btn-success" onclick="return monincdiff_approve();">Approve Selected</button>
                                         </td>
                                     </tr>
                                 </table>
@@ -532,24 +532,19 @@
                                 <table class="table table-bordered" style="width: 100%;" id="monincdiff_table">
                                     <thead>
                                         <tr>
+                                            <th class="sort border-top ps-3" style="text-wrap: nowrap;">
+                                                <input type="checkbox" id="monincdiff_chkAll" />
+                                            </th>
                                             <th class="sort border-top ps-3" style="text-wrap: nowrap;">Code</th>
                                             <th class="sort border-top ps-3" style="text-wrap: nowrap;">Name</th>
+                                            <th class="sort border-top ps-3" style="text-wrap: nowrap;">Company</th>
                                             <th class="sort border-top ps-3" style="text-wrap: nowrap;">Branch</th>
                                             <th class="sort border-top ps-3" style="text-wrap: nowrap;">Department</th>
-                                            <th class="sort border-top ps-3" style="text-wrap: nowrap;">Domain</th>
                                             <th class="sort border-top ps-3" style="text-wrap: nowrap;">Bank Name</th>
                                             <th class="sort border-top ps-3" style="text-wrap: nowrap;">Account #</th>
-                                            <th class="sort border-top ps-3" style="text-wrap: nowrap;">IFSC Code</th>
-                                            <th class="sort border-top ps-3" style="text-wrap: nowrap;">Salary</th>
-                                            <th class="sort border-top ps-3" style="text-wrap: nowrap;">Increment Percentage</th>
-                                            <th class="sort border-top ps-3" style="text-wrap: nowrap;">Last Increment Month-Year</th>
-                                            <th class="sort border-top ps-3" style="text-wrap: nowrap;">Next Increment Due On</th>
-                                            <th class="sort border-top ps-3" style="text-wrap: nowrap;">Month</th>
-                                            <th class="sort border-top ps-3" style="text-wrap: nowrap;">Year</th>
                                             <th class="sort border-top ps-3" style="text-wrap: nowrap;">Total Days</th>
-                                            <th class="sort border-top ps-3" style="text-wrap: nowrap;">Gross Difference</th>
-                                            <th class="sort border-top ps-3" style="text-wrap: nowrap;">Actual Difference</th>
-                                            <th class="sort border-top ps-3" style="text-wrap: nowrap;">Total Amount</th>
+                                            <th class="sort border-top ps-3" style="text-wrap: nowrap;">Gross Total</th>
+                                            <th class="sort border-top ps-3" style="text-wrap: nowrap;">Actual Total</th>
                                         </tr>
                                     </thead>
                                 </table>

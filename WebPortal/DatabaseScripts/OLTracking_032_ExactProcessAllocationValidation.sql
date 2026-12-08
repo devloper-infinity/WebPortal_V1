@@ -3,7 +3,8 @@
 ALTER PROCEDURE dbo.OLTracking_ValidateManagerAllocation
     @ProjectID int,
     @ProcessID int,
-    @LoanXml xml
+    @LoanXml xml,
+    @DealNumber nvarchar(150)=NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -33,6 +34,7 @@ BEGIN
     ) selected
     JOIN dbo.OLTracking_Item item
       ON item.ProjectID=@ProjectID AND item.ItemNumber=selected.LoanNumber AND item.IsDeleted=0
+     AND (@DealNumber IS NULL OR LTRIM(RTRIM(ISNULL(item.DealNumber,'')))=LTRIM(RTRIM(ISNULL(@DealNumber,''))))
     CROSS APPLY
     (
         SELECT dbo.OLTracking_BuildUniqueCombination(@ProjectID,item.ItemID,@ProcessID) UniqueCombination

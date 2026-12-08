@@ -60,12 +60,13 @@ BEGIN
         FROM @Loans selected
         INNER JOIN dbo.OLTracking_Item item
           ON item.ProjectID=@ProjectID AND item.ItemNumber=selected.LoanNumber
+         AND LTRIM(RTRIM(ISNULL(item.DealNumber,'')))=LTRIM(RTRIM(ISNULL(@DealNumber,'')))
          AND item.IsDeleted=0 AND item.RecordSource='Import'
         CROSS APPLY
         (
             SELECT dbo.OLTracking_BuildUniqueCombination(@ProjectID,item.ItemID,@ProcessID) UniqueCombination
         ) identityValue
-        WHERE LTRIM(RTRIM(ISNULL(item.DealNumber,'')))=LTRIM(RTRIM(ISNULL(@DealNumber,'')));
+        ;
 
         IF EXISTS(SELECT 1 FROM @Loans WHERE ItemID IS NULL)
             THROW 50128,'One or more selected orders are no longer eligible.',1;

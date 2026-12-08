@@ -1710,13 +1710,14 @@ ORDER BY effective.StageNo,effective.ProcessID;") { CommandType = CommandType.Te
             Add(command, "@ManagerID", SqlDbType.Int, managerId); Add(command, "@CapacityLimit", SqlDbType.Int, capacityLimit); return Execute(command);
         }
 
-        public void ValidateManagerAllocation(int projectId, int processId, string[] loanNumbers)
+        public void ValidateManagerAllocation(int projectId, string dealNumber, int processId, string[] loanNumbers)
         {
             XElement loans = new XElement("loans");
             if (loanNumbers != null) foreach (string loan in loanNumbers)
                 if (!string.IsNullOrWhiteSpace(loan)) loans.Add(new XElement("loan", loan.Trim()));
             SqlCommand command = Command("OLTracking_ValidateManagerAllocation");
             Add(command, "@ProjectID", SqlDbType.Int, projectId);
+            Add(command, "@DealNumber", SqlDbType.NVarChar, dealNumber, 150);
             Add(command, "@ProcessID", SqlDbType.Int, processId);
             Add(command, "@LoanXml", SqlDbType.Xml, loans.ToString(SaveOptions.DisableFormatting));
             ExecuteNonQuery(command);

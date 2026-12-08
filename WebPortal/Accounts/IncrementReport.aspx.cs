@@ -74,7 +74,7 @@ namespace WebPortal.Accounts
         [WebMethod]
         public static string GetAllIncrementDifference(string Month, int Year)
         {
-            DataTable dt1 = new bllSalary().GetAllIncrementDifferenceForReport(Month, Year);
+            DataTable dt1 = new bllSalary().GetAllIncrementDifferenceForApproval(Month, Year);
             List<Dictionary<string, object>> rows = new List<Dictionary<string, object>>();
             Dictionary<string, object> row;
             foreach (DataRow dr in dt1.Rows)
@@ -89,6 +89,53 @@ namespace WebPortal.Accounts
             JavaScriptSerializer ser = new JavaScriptSerializer();
             ser.MaxJsonLength = int.MaxValue;
             return ser.Serialize(rows);
+        }
+
+        [WebMethod]
+        public static ResponseMessage ApproveIncrementDifferences(List<IncrementDifferenceApprovalModel> increments)
+        {
+            ResponseMessage response = new ResponseMessage();
+
+            try
+            {
+                if (increments == null || increments.Count == 0)
+                {
+                    response.Status = 0;
+                    response.Message = "Please select at least one employee.";
+                    return response;
+                }
+
+                int approvedBy = int.Parse(HttpContext.Current.User.Identity.Name.ToString());
+                bllSalary salary = new bllSalary();
+
+                foreach (IncrementDifferenceApprovalModel item in increments)
+                {
+                    Hashtable parameters = new Hashtable();
+                    parameters.Add("Code", item.Code);
+                    parameters.Add("EffectiveMonth", item.EffectiveMonth);
+                    parameters.Add("EffectiveYear", item.EffectiveYear);
+                    parameters.Add("TotalDays", item.TotalDays);
+                    parameters.Add("GrossDifference", item.GrossDifference);
+                    parameters.Add("ActualDifference", item.ActualDifference);
+                    parameters.Add("ApprovedBy", approvedBy);
+
+                    int result = salary.InsertMonthlyIncrementDifference(parameters);
+                    if (result <= 0)
+                    {
+                        throw new ApplicationException("Error approving increment difference for " + item.Code + ".");
+                    }
+                }
+
+                response.Status = 1;
+                response.Message = "Increment difference approved successfully!";
+            }
+            catch (Exception ex)
+            {
+                response.Status = 0;
+                response.Message = ex.Message;
+            }
+
+            return response;
         }
 
         [WebMethod]
@@ -442,6 +489,16 @@ namespace WebPortal.Accounts
             public int IncrementID { get; set; }
 
             public string CurrentSalary { get; set; }
+        }
+
+        public class IncrementDifferenceApprovalModel
+        {
+            public string Code { get; set; }
+            public string EffectiveMonth { get; set; }
+            public int EffectiveYear { get; set; }
+            public decimal TotalDays { get; set; }
+            public decimal GrossDifference { get; set; }
+            public decimal ActualDifference { get; set; }
         }
 
         public class ResponseMessage

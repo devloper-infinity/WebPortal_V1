@@ -152,6 +152,7 @@
     <Content Include="Accounts\ApprovedEmployee.aspx" />
     <Content Include="Accounts\ProfileApproval.aspx" />
     <Content Include="Accounts\DiwaliExpenses.aspx" />
+    <Content Include="Accounts\IncrementProposalWizard.aspx" />
     <Content Include="Accounts\AdvanceMaster.aspx" />
     <Content Include="Accounts\BonusMaster.aspx" />
     <Content Include="Accounts\CompareReportDueSalary.aspx" />
@@ -204,12 +205,14 @@
     <Content Include="Admin\BillingChannelMaster.aspx" />
     <Content Include="Content\PettyCashTheme.css" />
     <Content Include="Content\ProjectBillingDetails.css" />
+    <Content Include="Content\IncrementProposalWizard.css" />
     <Content Include="Helpdesk\ticket-details.css" />
     <Content Include="Helpdesk\ticket-details.js" />
     <Content Include="OperationsBulletin\UserHistory.aspx" />
     <Content Include="OperationsBulletin\UserHistory.js" />
     <Content Include="OperationsBulletin\OperationsBulletin.Master" />
     <Content Include="Scripts\Admin\ProjectBillingDetails.js" />
+    <Content Include="Scripts\Accounts\IncrementProposalWizard.js" />
     <Content Include="DatabaseScripts\usp_GetAllProjectsBillingDetails.sql" />
     <Content Include="DatabaseScripts\ProjectBillingParameterRemarks.sql" />
     <Content Include="DatabaseScripts\UnderwritingBillingReminder.sql" />
@@ -3511,6 +3514,13 @@
     <Compile Include="Accounts\DiwaliExpenses.aspx.designer.cs">
       <DependentUpon>DiwaliExpenses.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Accounts\IncrementProposalWizard.aspx.cs">
+      <DependentUpon>IncrementProposalWizard.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Accounts\IncrementProposalWizard.aspx.designer.cs">
+      <DependentUpon>IncrementProposalWizard.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Admin\EditInfinityFeedbackHelpers.cs" />
     <Compile Include="Admin\FeedbackPerformanceExcelExporter.cs" />
     <Compile Include="Admin\FeedbackPerformanceReport.aspx.cs">
@@ -5155,8 +5165,10 @@
     </Compile>
     <Compile Include="App_Code\BLL\bllHelpdesk.cs" />
     <Compile Include="App_Code\BLL\bllCCUserMapping.cs" />
+    <Compile Include="App_Code\BLL\bllIncrementProposalWizard.cs" />
     <Compile Include="App_Code\DAL\dalHelpdesk.cs" />
     <Compile Include="App_Code\DAL\dalCCUserMapping.cs" />
+    <Compile Include="App_Code\DAL\dalIncrementProposalWizard.cs" />
     <Compile Include="App_Code\BLL\bllAsset.cs" />
     <Compile Include="App_Code\BLL\bllCRM.cs" />
     <Compile Include="App_Code\BLL\bllReport.cs" />

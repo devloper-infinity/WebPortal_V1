@@ -1732,10 +1732,120 @@
             /*  localStorage.clear();*/
 
             runPopupSequence();
+            window.setTimeout(dashLoadUserFeedbacks, 800);
         });
 
        
 
+    </script>
+    <style>
+        #dash_feedbackModal .modal-dialog { max-width: 780px; }
+        #dash_feedbackModal .modal-content { border: 0; border-radius: 14px; overflow: hidden; box-shadow: 0 20px 55px rgba(0,0,0,.25); }
+        #dash_feedbackModal .modal-header { color: #fff; background: linear-gradient(120deg,#243b55,#1479a8); border: 0; }
+        #dash_feedbackModal .modal-title { font-size: 18px; font-weight: 600; }
+        #dash_feedbackModal .feedback-progress { color: rgba(255,255,255,.85); font-size: 12px; }
+        #dash_feedbackModal .modal-body { padding: 22px; background: #f6f8fb; }
+        .dash-feedback-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 18px; }
+        .dash-feedback-field { min-width: 0; padding: 10px 12px; background: #fff; border: 1px solid #e2e7ee; border-radius: 8px; }
+        .dash-feedback-field.wide { grid-column: 1 / -1; }
+        .dash-feedback-label { display: block; margin-bottom: 3px; color: #718096; font-size: 11px; font-weight: 700; letter-spacing: .35px; text-transform: uppercase; }
+        .dash-feedback-value { color: #25364a; overflow-wrap: anywhere; white-space: pre-wrap; }
+        .dash-feedback-response { margin-top: 18px; padding-top: 16px; border-top: 1px solid #dfe5ec; }
+        .dash-feedback-response label { color: #34495e; font-weight: 600 !important; }
+        #dash_feedbackRemark { min-height: 92px; resize: vertical; }
+        #dash_feedbackMessage { display: none; margin: 12px 0 0; }
+        #dash_feedbackModal .modal-footer { justify-content: space-between; background: #fff; }
+        @media (max-width: 575px) { .dash-feedback-grid { grid-template-columns: 1fr; } .dash-feedback-field.wide { grid-column: auto; } }
+    </style>
+    <script>
+        var dashFeedbackRows = [], dashFeedbackIndex = 0, dashFeedbackWaiting = false;
+
+        function dashFeedbackCall(method, data) {
+            return $.ajax({
+                type: "POST",
+                url: "DashboardEmployee.aspx/" + method,
+                data: JSON.stringify(data || {}),
+                contentType: "application/json; charset=utf-8",
+                dataType: "json"
+            });
+        }
+
+        function dashLoadUserFeedbacks() {
+            dashFeedbackCall("GetPendingUserFeedbacks").done(function (response) {
+                dashFeedbackRows = response.d || [];
+                dashFeedbackIndex = 0;
+                if (dashFeedbackRows.length) dashTryShowFeedback();
+            }).fail(function (xhr) {
+                console.error("Unable to load user feedbacks.", xhr);
+            });
+        }
+
+        function dashTryShowFeedback() {
+            if (!dashFeedbackRows.length) return;
+            if ($(".modal.show").not("#dash_feedbackModal").length) {
+                if (!dashFeedbackWaiting) {
+                    dashFeedbackWaiting = true;
+                    $(document).one("hidden.bs.modal.dashboardFeedback", function () {
+                        dashFeedbackWaiting = false;
+                        window.setTimeout(dashTryShowFeedback, 250);
+                    });
+                }
+                return;
+            }
+            dashRenderFeedback();
+            $("#dash_feedbackModal").modal({ backdrop: "static", keyboard: false, show: true });
+        }
+
+        function dashFeedbackText(value) {
+            return value == null || $.trim(String(value)) === "" ? "—" : String(value);
+        }
+
+        function dashRenderFeedback() {
+            var row = dashFeedbackRows[dashFeedbackIndex];
+            $("#dash_feedbackPosition").text((dashFeedbackIndex + 1) + " of " + dashFeedbackRows.length);
+            $("#dash_feedbackClient").text(dashFeedbackText(row.Client));
+            $("#dash_feedbackLoan").text(dashFeedbackText(row.LoanNumber));
+            $("#dash_feedbackOrderDate").text(dashFeedbackText(row.OrderDate));
+            $("#dash_feedbackUW").text(dashFeedbackText(row.UWName));
+            $("#dash_feedbackQC").text(dashFeedbackText(row.QCName));
+            $("#dash_feedbackFinding").text(dashFeedbackText(row.Finding));
+            $("#dash_feedbackSeverity").text(dashFeedbackText(row.Severity));
+            $("#dash_feedbackAction").val("");
+            $("#dash_feedbackRemark").val("");
+            $("#dash_feedbackMessage").hide().removeClass("alert-danger alert-success").text("");
+            $("#dash_feedbackSubmit").prop("disabled", false).text(dashFeedbackIndex === dashFeedbackRows.length - 1 ? "Submit & Finish" : "Submit & Next");
+        }
+
+        $(document).on("click", "#dash_feedbackSubmit", function () {
+            var action = $("#dash_feedbackAction").val();
+            var remark = $.trim($("#dash_feedbackRemark").val());
+            var $message = $("#dash_feedbackMessage");
+            if (!action) {
+                $message.removeClass("alert-success").addClass("alert-danger").text("Please select an action.").show();
+                return;
+            }
+            var row = dashFeedbackRows[dashFeedbackIndex];
+            var $button = $(this).prop("disabled", true).text("Saving...");
+            dashFeedbackCall("SaveUserFeedbackResponse", {
+                sourceTable: row.SourceTable,
+                feedbackId: row.FeedbackID,
+                action: action,
+                remark: remark
+            }).done(function () {
+                dashFeedbackIndex++;
+                if (dashFeedbackIndex < dashFeedbackRows.length) {
+                    dashRenderFeedback();
+                } else {
+                    $("#dash_feedbackModal").modal("hide");
+                    dashFeedbackRows = [];
+                }
+            }).fail(function (xhr) {
+                var message = "Feedback could not be saved. Please try again.";
+                if (xhr.responseJSON && xhr.responseJSON.Message) message = xhr.responseJSON.Message;
+                $message.removeClass("alert-success").addClass("alert-danger").text(message).show();
+                $button.prop("disabled", false).text("Submit & Next");
+            });
+        });
     </script>
     <%-- <script src="../Scripts/Functions/NewDashboard.js"></script>--%>
     <%-- <script src="../Scripts/Functions/NewDash.js"></script>--%>
@@ -1746,6 +1856,47 @@
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
     <input type="hidden" id="hdnUserId" value="<%= HttpContext.Current.User.Identity.Name.ToString() %>" />
     <input type="hidden" id="hdnLoginTime" value="<%= Session["LoginTime"] %>" />
+
+    <div class="modal fade" id="dash_feedbackModal" tabindex="-1" role="dialog" aria-labelledby="dash_feedbackTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title" id="dash_feedbackTitle"><i class="fas fa-comment-dots mr-2"></i>Quality Feedback</h5>
+                        <div class="feedback-progress">Feedback <span id="dash_feedbackPosition"></span></div>
+                    </div>
+                </div>
+                <div class="modal-body">
+                    <div class="dash-feedback-grid">
+                        <div class="dash-feedback-field"><span class="dash-feedback-label">Client</span><span class="dash-feedback-value" id="dash_feedbackClient"></span></div>
+                        <div class="dash-feedback-field"><span class="dash-feedback-label">Loan #</span><span class="dash-feedback-value" id="dash_feedbackLoan"></span></div>
+                        <div class="dash-feedback-field"><span class="dash-feedback-label">Order Date</span><span class="dash-feedback-value" id="dash_feedbackOrderDate"></span></div>
+                        <div class="dash-feedback-field"><span class="dash-feedback-label">UW Name</span><span class="dash-feedback-value" id="dash_feedbackUW"></span></div>
+                        <div class="dash-feedback-field"><span class="dash-feedback-label">QC Name</span><span class="dash-feedback-value" id="dash_feedbackQC"></span></div>
+                        <div class="dash-feedback-field"><span class="dash-feedback-label">Severity</span><span class="dash-feedback-value" id="dash_feedbackSeverity"></span></div>
+                        <div class="dash-feedback-field wide"><span class="dash-feedback-label">Finding</span><span class="dash-feedback-value" id="dash_feedbackFinding"></span></div>
+                    </div>
+                    <div class="dash-feedback-response">
+                        <div class="form-group">
+                            <label for="dash_feedbackAction">Action <span class="text-danger">*</span></label>
+                            <select id="dash_feedbackAction" class="form-control">
+                                <option value="">Select action</option><option value="Agree">Agree</option><option value="Disagree">Disagree</option>
+                            </select>
+                        </div>
+                        <div class="form-group mb-0">
+                            <label for="dash_feedbackRemark">Remark</label>
+                            <textarea id="dash_feedbackRemark" class="form-control" maxlength="2000" placeholder="Enter your remark"></textarea>
+                        </div>
+                        <div id="dash_feedbackMessage" class="alert py-2"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <small class="text-muted">Submit each feedback to continue to the next one.</small>
+                    <button type="button" class="btn btn-primary" id="dash_feedbackSubmit">Submit &amp; Next</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <div class="dashboard-main-page">
         <!-------------- Main Part OF Dashboard ------------->
