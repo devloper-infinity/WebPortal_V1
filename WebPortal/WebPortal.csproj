@@ -43,6 +43,7 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="Admin\ProjectTrackingFieldConfiguration.aspx" />
     <Content Include="Authorization.config" />
     <Content Include="Scripts\AuthorizationClient.js" />
     <Reference Include="AjaxControlToolkit, Version=4.5.7.1213, Culture=neutral, PublicKeyToken=28f01b0e84b6d53e, processorArchitecture=MSIL">
@@ -3309,6 +3310,13 @@
     <Compile Include="Admin\PettyCashSettlement.aspx.cs">
       <DependentUpon>PettyCashSettlement.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\ProjectTrackingFieldConfiguration.aspx.cs">
+      <DependentUpon>ProjectTrackingFieldConfiguration.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\ProjectTrackingFieldConfiguration.aspx.designer.cs">
+      <DependentUpon>ProjectTrackingFieldConfiguration.aspx</DependentUpon>
     </Compile>
     <Compile Include="Admin\TeamMeetingPageBase.cs">
       <SubType>ASPXCodeBehind</SubType>

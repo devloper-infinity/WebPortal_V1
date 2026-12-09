@@ -1497,6 +1497,7 @@ function usfeedback_bindProcessTask(Projectid) {
         success: function (res) {
 
             var dataArray = JSON.parse(res.d);
+            var defaultProcessId = "";
 
             $.each(dataArray, function (index, value) {
 
@@ -1508,6 +1509,10 @@ function usfeedback_bindProcessTask(Projectid) {
                             .text(value.ProcessName)
                     );
                 }
+
+                if (value.IsDefaultProcess) {
+                    defaultProcessId = value.ProcessID;
+                }
             });
 
             const params = new URLSearchParams(window.location.search);
@@ -1516,6 +1521,12 @@ function usfeedback_bindProcessTask(Projectid) {
             if (!encoded) return;
 
             const decoded = JSON.parse(atob(encoded));
+
+            if (!decoded.tp && !decoded.process && defaultProcessId) {
+                usfeedback_select("usfeedback_task").val(defaultProcessId);
+                getTaskwiseDetails(usfeedback_getElement("usfeedback_task"));
+                return;
+            }
 
             if (decoded.tp || decoded.process) {
                 var $task = usfeedback_select("usfeedback_task");

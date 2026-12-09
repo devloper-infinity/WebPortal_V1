@@ -6,6 +6,10 @@ namespace WebPortal.App_Code.DAL
 {
     public sealed class dalOLTrackingImport
     {
+        // Temporary operational override: billing-parameter imports may update
+        // records that have already been verified or sent to Accounts.
+        private const bool AllowLockedBillingParameterOverwrite = true;
+
         public DataTable GetImportFlags(int projectId)
         {
             EnsureSchema();
@@ -515,8 +519,7 @@ END;", connection))
                                 transaction,
                                 projectId,
                                 Convert.ToString(first["DealNo"]),
-                                Convert.ToString(first["LoanNo"]),
-                                Convert.ToDateTime(first["OrderDate"]));
+                                Convert.ToString(first["LoanNo"]));
 
                             if (itemIds.Length == 0)
                             {
@@ -530,7 +533,8 @@ END;", connection))
                             }
 
                             long itemId = itemIds[0];
-                            if (IsBillingLocked(connection, transaction, projectId, itemId, Convert.ToDateTime(first["OrderDate"])))
+                            if (!AllowLockedBillingParameterOverwrite &&
+                                IsBillingLocked(connection, transaction, projectId, itemId, Convert.ToDateTime(first["OrderDate"])))
                             {
                                 AddBillingUpdateResult(result, rowNumber, "Locked", "The record is verified or sent to Accounts and is locked.");
                                 continue;
@@ -566,23 +570,20 @@ END;", connection))
         }
 
         private static long[] FindExistingItems(SqlConnection connection, SqlTransaction transaction, int projectId,
-            string dealNumber, string loanNumber, DateTime orderDate)
+            string dealNumber, string loanNumber)
         {
             System.Collections.Generic.List<long> itemIds = new System.Collections.Generic.List<long>();
             using (SqlCommand command = new SqlCommand(@"
-SELECT DISTINCT i.ItemID
+SELECT i.ItemID
 FROM dbo.OLTracking_Item i WITH (UPDLOCK, HOLDLOCK)
-INNER JOIN dbo.OLTracking_ImportBatchItem bi ON bi.ItemID = i.ItemID
 WHERE i.ProjectID = @ProjectID
   AND i.IsDeleted = 0
-  AND LTRIM(RTRIM(i.DealNumber)) = @DealNumber
-  AND LTRIM(RTRIM(i.ItemNumber)) = @LoanNumber
-  AND bi.EntryDate = @OrderDate;", connection, transaction))
+  AND LTRIM(RTRIM(ISNULL(i.DealNumber, ''))) = @DealNumber
+  AND LTRIM(RTRIM(ISNULL(i.ItemNumber, ''))) = @LoanNumber;", connection, transaction))
             {
                 command.Parameters.Add("@ProjectID", SqlDbType.Int).Value = projectId;
                 command.Parameters.Add("@DealNumber", SqlDbType.NVarChar, 150).Value = dealNumber.Trim();
                 command.Parameters.Add("@LoanNumber", SqlDbType.NVarChar, 150).Value = loanNumber.Trim();
-                command.Parameters.Add("@OrderDate", SqlDbType.Date).Value = orderDate.Date;
                 using (SqlDataReader reader = command.ExecuteReader())
                     while (reader.Read()) itemIds.Add(reader.GetInt64(0));
             }

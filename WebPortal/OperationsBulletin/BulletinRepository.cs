@@ -66,7 +66,7 @@ namespace WebPortal.OperationsBulletin
             }
             var xml = new StringBuilder("<audience type=\"").Append(System.Security.SecurityElement.Escape(a.type ?? "")).Append("\">"); foreach (string value in a.values ?? new List<string>()) xml.Append("<value>").Append(System.Security.SecurityElement.Escape(value)).Append("</value>"); xml.Append("</audience>"); DataTable t = Table("dbo.usp_Bulletin_Save", P("@BulletinID", id), P("@FolderID", folder), P("@Title", title), P("@Category", category), P("@Priority", priority), P("@Summary", summary), P("@IssueDate", issueDate), P("@EffectiveDate", effectiveDate), P("@RequireAcknowledgement", ack), P("@AudienceXml", xml.ToString()), P("@EmployeeID", user)); return Convert.ToInt64(t.Rows[0][0]);
         }
-        internal void Publish(long id, string action, int user) { Table("dbo.usp_Bulletin_Publish", P("@BulletinID", id), P("@Action", action), P("@EmployeeID", user)); }
+        internal void Publish(long id, string action, int user) { using (var c = Open()) using (var cmd = new SqlCommand("dbo.usp_Bulletin_Publish", c)) { cmd.CommandType = CommandType.StoredProcedure; cmd.CommandTimeout = 120; cmd.Parameters.AddRange(new[] { P("@BulletinID", id), P("@Action", action), P("@EmployeeID", user) }); cmd.ExecuteNonQuery(); } }
         internal void DiscardDraft(long id, int user) { Table("dbo.usp_Bulletin_DiscardDraft", P("@BulletinID", id), P("@EmployeeID", user)); }
 
         internal DataRow AuthorizedVersion(long version, int user)

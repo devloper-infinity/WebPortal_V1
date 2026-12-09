@@ -138,6 +138,7 @@ namespace WebPortal.US
         public static string GetUSProcessTask(int ProjectID)
         {
             DataTable dt1 = new bllUS().GetUSProcessList(ProjectID);
+            int employeeId = int.Parse(HttpContext.Current.User.Identity.Name.ToString());
             List<Dictionary<string, object>> rows = new List<Dictionary<string, object>>();
             Dictionary<string, object> row;
             foreach (DataRow dr in dt1.Rows)
@@ -147,6 +148,8 @@ namespace WebPortal.US
                 {
                     row.Add(col.ColumnName, dr[col]);
                 }
+                row.Add("IsDefaultProcess", employeeId == 10694 &&
+                    string.Equals(Convert.ToString(dr["ProcessName"]), "Final Cleanup", StringComparison.OrdinalIgnoreCase));
                 rows.Add(row);
             }
             JavaScriptSerializer ser = new JavaScriptSerializer();

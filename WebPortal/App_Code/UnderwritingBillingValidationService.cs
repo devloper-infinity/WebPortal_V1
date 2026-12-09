@@ -72,7 +72,8 @@ namespace InfinityERP.UnderwritingBilling
                     DataTable table = BuildUnderwritingTrackerTable(project, fields);
                     using (SqlCommand command = new SqlCommand(@"
 SELECT item.ItemID,item.DealNumber,item.ItemNumber,batch.EntryDate,
-       value.FieldConfigId,value.FieldValue,dispatchValue.FieldValue AS DispatchDate
+       value.FieldConfigId,value.FieldValue,
+       CASE WHEN ISDATE(dispatchValue.FieldValue)=1 THEN CONVERT(date,dispatchValue.FieldValue) END AS DispatchDate
 FROM dbo.OLTracking_Item item
 INNER JOIN (SELECT DISTINCT ItemID,EntryDate FROM dbo.OLTracking_ImportBatchItem) batch ON batch.ItemID=item.ItemID
 INNER JOIN dbo.OLTracking_ImportItemValue dispatchValue
@@ -83,6 +84,14 @@ LEFT JOIN dbo.WBT_ProjectTrackingFieldConfig field
       AND field.IsDeleted=0 AND ISNULL(field.IsBillingField,0)=0
 WHERE item.ProjectID=@ProjectID AND item.IsDeleted=0
   AND CASE WHEN ISDATE(dispatchValue.FieldValue)=1 THEN CONVERT(date,dispatchValue.FieldValue) END BETWEEN @FromDate AND @ToDate
+  AND NOT EXISTS
+  (
+      SELECT 1
+      FROM dbo.OLTracking_UnderwritingBilling billed
+      WHERE billed.ProjectID=item.ProjectID AND billed.ItemID=item.ItemID
+        AND billed.DispatchDate=CASE WHEN ISDATE(dispatchValue.FieldValue)=1 THEN CONVERT(date,dispatchValue.FieldValue) END
+        AND billed.IsBilled=1
+  )
   AND (value.FieldConfigId IS NULL OR field.FieldConfigId IS NOT NULL)
 ORDER BY batch.EntryDate,item.ItemID,field.DisplayOrder,field.FieldConfigId;", connection))
                     {
@@ -168,14 +177,15 @@ ORDER BY DisplayOrder,FieldConfigId;";
             {
                 long itemId = Convert.ToInt64(reader["ItemID"]);
                 DateTime entryDate = Convert.ToDateTime(reader["EntryDate"]).Date;
-                string key = itemId.ToString(CultureInfo.InvariantCulture) + "|" + entryDate.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+                DateTime dispatchDate = Convert.ToDateTime(reader["DispatchDate"]).Date;
+                string key = itemId.ToString(CultureInfo.InvariantCulture) + "|" + dispatchDate.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
                 DataRow row;
                 if (!rows.TryGetValue(key, out row))
                 {
                     row = table.NewRow();
                     row["Project #"] = project.ProjectName; row["__ProjectID"] = project.ProjectID;
                     row["Deal #"] = Convert.ToString(reader["DealNumber"]); row["Loan #"] = Convert.ToString(reader["ItemNumber"]);
-                    row["Order Date"] = entryDate; row["__DispatchDate"] = Convert.ToString(reader["DispatchDate"]);
+                    row["Order Date"] = entryDate; row["__DispatchDate"] = dispatchDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture);
                     table.Rows.Add(row); rows.Add(key, row);
                 }
                 if (reader["FieldConfigId"] != DBNull.Value)
