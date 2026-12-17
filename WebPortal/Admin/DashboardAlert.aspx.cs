@@ -6,6 +6,7 @@ using System.Data.SqlClient;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Web;
 using System.Web.Services;
 using WebPortal.App_Code.BLL;
@@ -101,10 +102,16 @@ namespace WebPortal.Admin
                 if (string.IsNullOrWhiteSpace(users))
                     return Result(false, "Select at least one recipient.");
 
+                string safeMessage = SanitizeMessageHtml(message);
+                if (string.IsNullOrWhiteSpace(Regex.Replace(safeMessage, "<[^>]+>", string.Empty)))
+                    return Result(false, "Enter a valid alert message.");
+                if (safeMessage.Length > 4000)
+                    return Result(false, "The formatted message must be 4,000 characters or fewer.");
+
                 string attachmentPath = SaveAttachment(attachmentName, attachmentBase64);
                 SqlCommand cmd = SQLHelper.GetCommand(CommandType.StoredProcedure, "usp_InsertDashboardAlert");
                 Add(cmd, "@Subject", SqlDbType.NVarChar, 4000, subject);
-                Add(cmd, "@Message", SqlDbType.NVarChar, 4000, HttpUtility.HtmlEncode(message).Replace("\r\n", "<br />").Replace("\n", "<br />"));
+                Add(cmd, "@Message", SqlDbType.NVarChar, 4000, safeMessage);
                 Add(cmd, "@Duration", SqlDbType.Int, 10, 0);
                 Add(cmd, "@EffectiveDate", SqlDbType.NVarChar, 12, date.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture));
                 Add(cmd, "@AddedBy", SqlDbType.Int, 10, int.Parse(HttpContext.Current.User.Identity.Name));
@@ -138,6 +145,33 @@ namespace WebPortal.Admin
             string path = Path.Combine(folder, Guid.NewGuid().ToString("N") + "_" + safeName);
             File.WriteAllBytes(path, content);
             return path;
+        }
+
+        private static string SanitizeMessageHtml(string html)
+        {
+            if (string.IsNullOrWhiteSpace(html)) return string.Empty;
+
+            string cleaned = HttpUtility.HtmlDecode(html);
+            cleaned = Regex.Replace(cleaned, @"<\s*(script|style|iframe|object|embed|form|input|button|textarea|select|option|link|meta|base)[^>]*>.*?<\s*/\s*\1\s*>", string.Empty, RegexOptions.IgnoreCase | RegexOptions.Singleline);
+            cleaned = Regex.Replace(cleaned, @"<\s*(script|style|iframe|object|embed|form|input|button|textarea|select|option|link|meta|base)[^>]*/?\s*>", string.Empty, RegexOptions.IgnoreCase | RegexOptions.Singleline);
+            cleaned = Regex.Replace(cleaned, @"<!--.*?-->", string.Empty, RegexOptions.Singleline);
+
+            string[] allowed = { "p", "br", "strong", "b", "em", "i", "u", "s", "strike", "ul", "ol", "li", "blockquote", "h1", "h2", "h3", "h4" };
+            cleaned = Regex.Replace(cleaned, @"<\s*(/?)\s*([a-z0-9]+)(?:\s[^>]*)?(/?)\s*>", match =>
+            {
+                string tag = match.Groups[2].Value.ToLowerInvariant();
+                if (!allowed.Contains(tag)) return string.Empty;
+                if (tag == "br") return "<br />";
+                return "<" + (match.Groups[1].Value.Length > 0 ? "/" : string.Empty) + tag + ">";
+            }, RegexOptions.IgnoreCase);
+            cleaned = HttpUtility.HtmlEncode(cleaned);
+            foreach (string tag in allowed)
+            {
+                cleaned = cleaned.Replace("&lt;" + tag + "&gt;", "<" + tag + ">")
+                    .Replace("&lt;/" + tag + "&gt;", "</" + tag + ">");
+            }
+            cleaned = cleaned.Replace("&lt;br /&gt;", "<br />");
+            return cleaned.Trim();
         }
 
         private static DataTable ExecuteTable(string procedure, string parameter = null, SqlDbType type = SqlDbType.Int, object value = null)

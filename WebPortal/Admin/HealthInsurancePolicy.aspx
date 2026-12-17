@@ -248,15 +248,59 @@
                 min-width: 150px;
             }
 
-        .mgmt-report { font-size: 12px; }
-        .mgmt-report .table { width: 100% !important; white-space: nowrap; }
-        .mgmt-report .dataTables_wrapper { width: 100%; overflow-x: auto; }
-        .mgmt-cards { display:grid; grid-template-columns:repeat(5,minmax(150px,1fr)); gap:10px; }
-        .mgmt-card { border-left:4px solid #047edf; background:#f8fbff; padding:10px; border-radius:7px; }
-        .mgmt-card span { color:#667085; display:block; }
-        .mgmt-card b { font-size:17px; }
-        .mgmt-loading { display:none; position:fixed; inset:0; z-index:2000; background:rgba(255,255,255,.65); align-items:center; justify-content:center; font-size:18px; font-weight:bold; }
-        @media(max-width:991px){.mgmt-cards{grid-template-columns:repeat(2,minmax(140px,1fr));}}
+        .mgmt-report {
+            font-size: 12px;
+        }
+
+            .mgmt-report .table {
+                width: 100% !important;
+                white-space: nowrap;
+            }
+
+            .mgmt-report .dataTables_wrapper {
+                width: 100%;
+                overflow-x: auto;
+            }
+
+        .mgmt-cards {
+            display: grid;
+            grid-template-columns: repeat(5,minmax(150px,1fr));
+            gap: 10px;
+        }
+
+        .mgmt-card {
+            border-left: 4px solid #047edf;
+            background: #f8fbff;
+            padding: 10px;
+            border-radius: 7px;
+        }
+
+            .mgmt-card span {
+                color: #667085;
+                display: block;
+            }
+
+            .mgmt-card b {
+                font-size: 17px;
+            }
+
+        .mgmt-loading {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            background: rgba(255,255,255,.65);
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        @media(max-width:991px) {
+            .mgmt-cards {
+                grid-template-columns: repeat(2,minmax(140px,1fr));
+            }
+        }
     </style>
 
     <script>
@@ -426,6 +470,13 @@
             }).fail(function(x){Swal.fire('Error',x.responseText,'error');}).always(function(){mgmtLoading=false;$('#mgmtLoading').hide();});
         }
         function resetManagementReport(){$('#tab-management select,#tab-management input').val('');loadManagementReport();}
+        var allEmployeesLoaded=false;
+        function loadAllEmployees(){
+            if(allEmployeesLoaded)return;
+            var col=function(){var names=arguments;return {data:null,defaultContent:'',render:function(_,__,r){for(var i=0;i<names.length;i++)if(r[names[i]]!=null)return r[names[i]];return '';}};};
+            $('#allEmployeesTable').DataTable({ajax:{url:'HealthInsurancePolicy.aspx/GetAllEmployees',type:'POST',contentType:'application/json; charset=utf-8',dataSrc:function(x){return JSON.parse(x.d);}},scrollX:true,dom:'lfBtip',pageLength:25,columns:[col('EmployeeID','EmployeeId','EmpID'),col('Code','EmployeeCode'),col('FullName','EmpName','Name','EmpFullName'),col('JoiningDate','DateOfJoining'),col('CutOffTime','CutoffTime'),col('DateOfBirth','BirthDate','DOB'),col('Gender'),col('BranchName','Branch','WorkingBranchName','Location'),col('DepartmentName','Department'),col('DesignationName','Designation'),col('DomainName','Domain'),col('Subdomain','SubDomain'),col('ReportingManager','ProjectManagerName','ManagerName'),col('DomainHeadName','DomainHead'),col('LocationHeadName','LocationHead'),col('JobType','EmployeeType'),col('CurrentLogin','LatestLogin','LastLogin'),col('CurrentStatus','Status'),col('TaskProductive','DailyTaskProductivity')]});
+            allEmployeesLoaded=true;
+        }
         function exportManagementReport(){$('#mgmtLoading').css('display','flex');$.ajax({url:'HealthInsurancePolicy.aspx/ExportManagementReport',type:'POST',contentType:'application/json; charset=utf-8',data:JSON.stringify(mgmtFilters())}).done(function(r){var a=document.createElement('a');a.href='data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,'+r.d;a.download='HealthInsuranceManagementReport.xlsx';a.click();}).fail(function(x){Swal.fire('Error',x.responseText,'error');}).always(function(){$('#mgmtLoading').hide();});}
         $(document).on('shown.bs.tab','a[href="#tab-management"]',function(){if(!mgmtLoaded)resetManagementReport();});
         $(document).on('click','.mgmt-policy',function(e){e.preventDefault();$('#mgmtPolicy').val($(this).data('policy'));$('#mgmtPeriod').val($(this).data('period'));loadManagementReport();});
@@ -439,7 +490,7 @@
                 dateFormat: "dd-M-yy"  // 01-Jan-2026
             });
         });
-</script>
+    </script>
 
     <!-- Toastr CSS -->
     <link rel="stylesheet"
@@ -464,7 +515,7 @@
                         <p>Select employees, assign policy, manage family details and active insurance records.</p>
                     </div>
                 </div>
-                <span class="insurance-hero-chip"><i class="fas fa-layer-group"></i> Insurance Policy</span>
+                <span class="insurance-hero-chip"><i class="fas fa-layer-group"></i>Insurance Policy</span>
             </header>
         </div>
     </div>
@@ -525,20 +576,24 @@
                     <ul class="nav nav-tabs" id="insurance-tabs" role="tablist">
                         <li class="nav-item">
                             <a class="nav-link active" data-toggle="pill" href="#tab-pending" role="tab">Pending Employees
-                        </a>
+                            </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" id="tabAssignLink" data-toggle="pill" href="#tab-assign" role="tab">Assign Policy
-                        </a>
+                            </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" data-toggle="pill" href="#tab-active" role="tab" onclick="return assignedpolicy_bindgrid();">Assigned Policy
-                        </a>
+                            </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" data-toggle="pill" href="#tab-deleted" role="tab" onclick="return deletedpolicy_bindgrid();">Deleted Employees</a>
                         </li>
                         <li class="nav-item"><a class="nav-link" data-toggle="pill" href="#tab-management" role="tab" onclick="if(!mgmtLoaded)resetManagementReport();">Management Report</a></li>
+                        <% if (HttpContext.Current.User.Identity.Name == "319")
+                            { %>
+                        <li class="nav-item"><a class="nav-link" data-toggle="pill" href="#tab-all-employees" role="tab" onclick="loadAllEmployees();">All Employees</a></li>
+                        <% } %>
                     </ul>
                 </div>
 
@@ -876,38 +931,168 @@
                     <div class="tab-pane fade mgmt-report" id="tab-management" role="tabpanel">
                         <div class="section-title">Management Report</div>
                         <div class="row mb-2">
-                            <div class="col-md-2"><label>Policy</label><select id="mgmtPolicy" class="form-control"><option value="">All</option></select></div>
-                            <div class="col-md-2"><label>Policy Period</label><select id="mgmtPeriod" class="form-control"><option value="">All</option></select></div>
-                            <div class="col-md-2"><label>Employee</label><select id="mgmtEmployee" class="form-control"><option value="">All</option></select></div>
-                            <div class="col-md-2"><label>Department</label><select id="mgmtDepartment" class="form-control"><option value="">All</option></select></div>
-                            <div class="col-md-2"><label>Location</label><select id="mgmtLocation" class="form-control"><option value="">All</option></select></div>
-                            <div class="col-md-2"><label>Status</label><select id="mgmtStatus" class="form-control"><option value="">All</option><option>Not Started</option><option>Active</option><option>Deduction In Progress</option><option>Completed</option><option>Expired</option><option>Expiring Soon</option></select></div>
+                            <div class="col-md-2">
+                                <label>Policy</label><select id="mgmtPolicy" class="form-control"><option value="">All</option>
+                                </select></div>
+                            <div class="col-md-2">
+                                <label>Policy Period</label><select id="mgmtPeriod" class="form-control"><option value="">All</option>
+                                </select></div>
+                            <div class="col-md-2">
+                                <label>Employee</label><select id="mgmtEmployee" class="form-control"><option value="">All</option>
+                                </select></div>
+                            <div class="col-md-2">
+                                <label>Department</label><select id="mgmtDepartment" class="form-control"><option value="">All</option>
+                                </select></div>
+                            <div class="col-md-2">
+                                <label>Location</label><select id="mgmtLocation" class="form-control"><option value="">All</option>
+                                </select></div>
+                            <div class="col-md-2">
+                                <label>Status</label><select id="mgmtStatus" class="form-control"><option value="">All</option>
+                                    <option>Not Started</option>
+                                    <option>Active</option>
+                                    <option>Deduction In Progress</option>
+                                    <option>Completed</option>
+                                    <option>Expired</option>
+                                    <option>Expiring Soon</option>
+                                </select></div>
                         </div>
                         <div class="row align-items-end mb-3">
-                            <div class="col-md-2"><label>Contribution Type</label><select id="mgmtContribution" class="form-control"><option value="">All</option></select></div>
-                            <div class="col-md-2"><label>From Date</label><input id="mgmtFrom" type="date" class="form-control" /></div>
-                            <div class="col-md-2"><label>To Date</label><input id="mgmtTo" type="date" class="form-control" /></div>
-                            <div class="col-md-6"><button type="button" class="btn btn-primary mr-2" onclick="loadManagementReport()">Search</button><button type="button" class="btn btn-default mr-2" onclick="resetManagementReport()">Reset</button><button type="button" class="btn btn-success" onclick="exportManagementReport()"><i class="fas fa-file-excel"></i> Export to Excel</button></div>
+                            <div class="col-md-2">
+                                <label>Contribution Type</label><select id="mgmtContribution" class="form-control"><option value="">All</option>
+                                </select></div>
+                            <div class="col-md-2">
+                                <label>From Date</label><input id="mgmtFrom" type="date" class="form-control" /></div>
+                            <div class="col-md-2">
+                                <label>To Date</label><input id="mgmtTo" type="date" class="form-control" /></div>
+                            <div class="col-md-6">
+                                <button type="button" class="btn btn-primary mr-2" onclick="loadManagementReport()">Search</button>
+                                <button type="button" class="btn btn-default mr-2" onclick="resetManagementReport()">Reset</button>
+                                <button type="button" class="btn btn-success" onclick="exportManagementReport()"><i class="fas fa-file-excel"></i>Export to Excel</button></div>
                         </div>
                         <div id="mgmtCards" class="mgmt-cards mb-4"></div>
 
                         <div class="section-title">Policy-wise Summary</div>
-                        <table id="mgmtPolicyTable" class="table table-bordered table-sm"><thead><tr><th>Sr #</th><th>Policy Name</th><th>Policy Start Date</th><th>Policy End Date</th><th>Total Employees</th><th>Original Employees</th><th>Employees Added Later</th><th>Total Annual Premium</th><th>Company Contribution</th><th>Employee Contribution</th><th>Monthly Company Contribution</th><th>Monthly Employee Contribution</th><th>Total Deducted</th><th>Remaining Deduction</th><th>Policy Status</th><th>Remaining Days</th></tr></thead></table>
+                        <table id="mgmtPolicyTable" class="table table-bordered table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Sr #</th>
+                                    <th>Policy Name</th>
+                                    <th>Policy Start Date</th>
+                                    <th>Policy End Date</th>
+                                    <th>Total Employees</th>
+                                    <th>Original Employees</th>
+                                    <th>Employees Added Later</th>
+                                    <th>Total Annual Premium</th>
+                                    <th>Company Contribution</th>
+                                    <th>Employee Contribution</th>
+                                    <th>Monthly Company Contribution</th>
+                                    <th>Monthly Employee Contribution</th>
+                                    <th>Total Deducted</th>
+                                    <th>Remaining Deduction</th>
+                                    <th>Policy Status</th>
+                                    <th>Remaining Days</th>
+                                </tr>
+                            </thead>
+                        </table>
 
                         <div class="section-title mt-4">Employee-wise Details</div>
-                        <table id="mgmtEmployeeTable" class="table table-bordered table-sm"><thead><tr><th>Sr #</th><th>Employee Code</th><th>Employee Name</th><th>Department</th><th>Location</th><th>Policy Name</th><th>Employee Policy Start Date</th><th>Policy End Date</th><th>Contribution Type</th><th>Annual Premium</th><th>Company Contribution</th><th>Employee Contribution</th><th>Remaining Months</th><th>Monthly Company Contribution</th><th>Monthly Employee Contribution</th><th>Already Deducted Employee Amount</th><th>Already Deducted Company Amount</th><th>Remaining Employee Amount</th><th>Remaining Company Amount</th><th>Deduction Start Month</th><th>Last Deducted Month</th><th>Status</th></tr></thead></table>
+                        <table id="mgmtEmployeeTable" class="table table-bordered table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Sr #</th>
+                                    <th>Employee Code</th>
+                                    <th>Employee Name</th>
+                                    <th>Department</th>
+                                    <th>Location</th>
+                                    <th>Policy Name</th>
+                                    <th>Employee Policy Start Date</th>
+                                    <th>Policy End Date</th>
+                                    <th>Contribution Type</th>
+                                    <th>Annual Premium</th>
+                                    <th>Company Contribution</th>
+                                    <th>Employee Contribution</th>
+                                    <th>Remaining Months</th>
+                                    <th>Monthly Company Contribution</th>
+                                    <th>Monthly Employee Contribution</th>
+                                    <th>Already Deducted Employee Amount</th>
+                                    <th>Already Deducted Company Amount</th>
+                                    <th>Remaining Employee Amount</th>
+                                    <th>Remaining Company Amount</th>
+                                    <th>Deduction Start Month</th>
+                                    <th>Last Deducted Month</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                        </table>
 
                         <div class="section-title mt-4">Employees Added After Policy Start</div>
-                        <table id="mgmtLateTable" class="table table-bordered table-sm"><thead><tr><th>Employee</th><th>Policy</th><th>Original Policy Start Date</th><th>Employee Effective Start Date</th><th>Months Elapsed</th><th>Remaining Deduction Months</th><th>Annual Premium</th><th>Employee Monthly Contribution</th><th>Company Monthly Contribution</th></tr></thead></table>
+                        <table id="mgmtLateTable" class="table table-bordered table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Policy</th>
+                                    <th>Original Policy Start Date</th>
+                                    <th>Employee Effective Start Date</th>
+                                    <th>Months Elapsed</th>
+                                    <th>Remaining Deduction Months</th>
+                                    <th>Annual Premium</th>
+                                    <th>Employee Monthly Contribution</th>
+                                    <th>Company Monthly Contribution</th>
+                                </tr>
+                            </thead>
+                        </table>
 
                         <div class="section-title mt-4">Deduction Progress</div>
-                        <table id="mgmtDeductionTable" class="table table-bordered table-sm"><thead><tr><th>Policy</th><th>Total Expected Employee Contribution</th><th>Employee Contribution Deducted</th><th>Employee Contribution Pending</th><th>Total Expected Company Contribution</th><th>Company Contribution Processed</th><th>Company Contribution Pending</th><th>Completion %</th></tr></thead></table>
+                        <table id="mgmtDeductionTable" class="table table-bordered table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Policy</th>
+                                    <th>Total Expected Employee Contribution</th>
+                                    <th>Employee Contribution Deducted</th>
+                                    <th>Employee Contribution Pending</th>
+                                    <th>Total Expected Company Contribution</th>
+                                    <th>Company Contribution Processed</th>
+                                    <th>Company Contribution Pending</th>
+                                    <th>Completion %</th>
+                                </tr>
+                            </thead>
+                        </table>
                         <div id="mgmtTotals" class="summary-card mt-3"></div>
                     </div>
+                    <% if (HttpContext.Current.User.Identity.Name == "319")
+                        { %>
+                    <div class="tab-pane fade" id="tab-all-employees" role="tabpanel">
+                        <table id="allEmployeesTable" class="table table-bordered table-hover" style="width: 100%">
+                            <thead>
+                                <tr>
+                                    <th>Employee ID</th>
+                                    <th>Code</th>
+                                    <th>Name</th>
+                                    <th>Joining Date</th>
+                                    <th>Cut Off Time</th>
+                                    <th>Date of Birth</th>
+                                    <th>Gender</th>
+                                    <th>Branch</th>
+                                    <th>Department</th>
+                                    <th>Designation</th>
+                                    <th>Domain</th>
+                                    <th>Subdomain</th>
+                                    <th>Reporting Manager</th>
+                                    <th>Domain Head</th>
+                                    <th>Location Head</th>
+                                    <th>Job Type</th>
+                                    <th>Latest Login</th>
+                                    <th>Current Status</th>
+                                    <th>Task/Productive</th>
+                                </tr>
+                            </thead>
+                        </table>
+                    </div>
+                    <% } %>
                 </div>
             </div>
         </div>
     </div>
-    <div id="mgmtLoading" class="mgmt-loading"><i class="fas fa-spinner fa-spin mr-2"></i> Loading report...</div>
+    <div id="mgmtLoading" class="mgmt-loading"><i class="fas fa-spinner fa-spin mr-2"></i>Loading report...</div>
 
 </asp:Content>

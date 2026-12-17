@@ -42,6 +42,12 @@ namespace WebPortal.TrackingSheet
             return OLTrackingWeb.Json(new bllOLTracking().GetHourlyProduction(projectId, date, dealNumber));
         }
 
+        [WebMethod]
+        public static string GetUserWiseProduction()
+        {
+            return OLTrackingWeb.Json(new bllOLTracking().GetUserWiseProduction(OLTrackingWeb.UserId));
+        }
+
         [WebMethod] 
         public static string GetReallocationUsers(int projectId, string dealNumber, int processId) { ProjectIds(projectId); return OLTrackingWeb.Json(new bllOLTracking().GetReallocationUsers(projectId, dealNumber, processId)); }
         

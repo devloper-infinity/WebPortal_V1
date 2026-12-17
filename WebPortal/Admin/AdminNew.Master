@@ -30,7 +30,7 @@
         <asp:ScriptReference Path="~/Scripts/Functions/FunFriday.js" />
         <asp:ScriptReference Path="~/Scripts/Functions/Followup.js" />
         <asp:ScriptReference Path="~/Scripts/Functions/LetterHeadManagement.js" />
-        <asp:ScriptReference Path="~/Scripts/Functions/Dashboard.js" />
+        <asp:ScriptReference Path="~/Scripts/Functions/Dashboard.js?v=20261215.1" />
         <asp:ScriptReference Path="~/Scripts/Functions/Leaves.js" />
         <asp:ScriptReference Path="~/Scripts/Functions/RnR.js" />
         <asp:ScriptReference Path="~/Scripts/Functions/SkipLevelMeeting.js" />

@@ -11,6 +11,12 @@
             height: 225px !important;
         }
 
+        #dashboard_alertdetails .dashboard-alert-message { min-height:120px; padding:16px 18px; line-height:1.6; color:#2f3542; background:#f5f7ff; border:1px solid #e0e5f5; border-radius:8px; }
+        #dashboard_alertdetails .dashboard-alert-message p { margin:0 0 .7em; }
+        #dashboard_alertdetails .dashboard-alert-message ul,
+        #dashboard_alertdetails .dashboard-alert-message ol { margin:.45em 0 .8em; padding-left:26px; }
+        #dashboard_alertdetails .dashboard-alert-message li { margin-bottom:.3em; }
+
         label:not(.form-check-label):not(.custom-file-label) {
             font-weight: normal !important;
             border: none !important;
@@ -2825,8 +2831,12 @@
                             <tr>
                                 <td><b>Message:</b></td>
                                 <td>
-                                    <label id="dasboard_popalertmessage" class="form-control" style="border: none; min-height: 100px; height: auto;font-size:13px;"></label>
+                                    <div id="dasboard_popalertmessage" class="dashboard-alert-message"></div>
                                 </td>
+                            </tr>
+                            <tr id="dashboard_alertAttachmentRow" style="display:none;">
+                                <td><b>Attachment:</b></td>
+                                <td><a id="dashboard_alertDownload" class="btn btn-outline-primary btn-sm" href="#"><i class="fas fa-download mr-1"></i>Download attachment</a></td>
                             </tr>
                         </table>
                     </div>

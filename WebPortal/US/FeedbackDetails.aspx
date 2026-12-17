@@ -638,14 +638,15 @@
 
                     <div id="tratr2" class="my-row" style="display: none;">
                         <div class="my-col-6">
-                            <label><b>ATR Supported?</b></label>
-                            <select id="usfeedback_atrsupported" name="usfeedback_atrsupported" class="my-select form-control">
+                            <label><b>ATR Supported? <span class="req">*</span></b></label>
+                            <select id="usfeedback_atrsupported" name="usfeedback_atrsupported" class="my-select form-control" required="required" aria-required="true">
                                 <option value="">Select</option>
                                 <option value="Yes">Yes</option>
                                 <option value="No">No</option>
+                                <option value="N/A">N/A</option>
                             </select>
                         </div>
-                        <div class="my-col-6">
+                        <div id="usfeedback_noofbwr_container" class="my-col-6">
                             <label><b># of Borrowers</b></label>
                             <input type="number" id="usfeedback_noofbwr" name="usfeedback_noofbwr" class="my-input form-control" />
                         </div>
@@ -656,25 +657,25 @@
                             <label><b>Review Findings</b></label>
                             <textarea id="usfeedback_reviewfindings" name="usfeedback_reviewfindings" class="my-textarea form-control"></textarea>
                         </div>
-                        <div class="my-col-6">
+                        <div id="usfeedback_dtiissue_container" class="my-col-6">
                             <label><b>Seller Disclosed DTI Issue</b></label>
                             <textarea id="usfeedback_dtiissue" name="usfeedback_dtiissue" class="my-textarea form-control"></textarea>
                         </div>
                     </div>
 
                     <div id="tratr4" class="my-row" style="display: none;">
-                        <div class="my-col-6">
+                        <div id="usfeedback_incometype_container" class="my-col-6">
                             <label><b>Highest BWR Income Type</b></label>
                             <input type="text" id="usfeedback_incometype" name="usfeedback_incometype" class="my-input form-control" />
                         </div>
-                        <div class="my-col-6">
+                        <div id="usfeedback_noofsebus_container" class="my-col-6">
                             <label><b># SE businesses</b></label>
                             <input type="number" id="usfeedback_noofsebus" name="usfeedback_noofsebus" class="my-input form-control" />
                         </div>
                     </div>
 
                     <div id="tratr5" class="my-row" style="display: none;">
-                        <div class="my-col-6">
+                        <div id="usfeedback_noofrental_container" class="my-col-6">
                             <label><b># Rental Properties</b></label>
                             <input type="number" id="usfeedback_noofrental" name="usfeedback_noofrental" class="my-input form-control" />
                         </div>

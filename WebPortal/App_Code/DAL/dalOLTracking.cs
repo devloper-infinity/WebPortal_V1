@@ -615,43 +615,18 @@ IF COL_LENGTH('dbo.OLTracking_Item', 'RecordSource') IS NULL
 
         public int AllocateLoan(int projectId, int processId, string loanNumber, string dealNumber, int userId)
         {
-            SqlCommand command = new SqlCommand(@"
-SET NOCOUNT ON; SET XACT_ABORT ON;
-BEGIN TRY
-    BEGIN TRANSACTION;
-    DECLARE @LockResult int,
-            @LockResource nvarchar(255)=N'OLTracking_Allocate_Global';
-    EXEC @LockResult=sys.sp_getapplock @Resource=@LockResource,@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000;
-    IF @LockResult<0 THROW 50112,'Unable to verify whether this loan is already allocated. Please try again.',1;
-    IF EXISTS
-    (
-        SELECT 1
-        FROM dbo.OLTracking_Assignment a WITH(UPDLOCK,HOLDLOCK)
-        INNER JOIN dbo.OLTracking_Item i ON i.ItemID=a.ItemID
-        WHERE a.ProcessID=@ProcessID AND a.IsCurrent=1
-          AND LTRIM(RTRIM(i.ItemNumber))=LTRIM(RTRIM(@LoanNumber))
-    )
-        THROW 50112,'This loan and process combination is already allocated to another user.',1;
-
-    DECLARE @Allocated table(AssignmentID bigint);
-    INSERT @Allocated(AssignmentID)
-    EXEC dbo.OLTracking_AllocateLoan @ProjectID=@ProjectID,@ProcessID=@ProcessID,@LoanNumber=@LoanNumber,
-                                     @DealNumber=@DealNumber,@UserID=@UserID;
-    COMMIT TRANSACTION;
-    SELECT TOP(1) AssignmentID FROM @Allocated;
-END TRY
-BEGIN CATCH
-    IF @@TRANCOUNT>0 ROLLBACK TRANSACTION;
-    IF ERROR_NUMBER() IN (2601,2627)
-        THROW 50112,'This loan and process combination is already allocated to another user.',1;
-    THROW;
-END CATCH") { CommandType = CommandType.Text, CommandTimeout = 90 };
+            // OLTracking_AllocateLoan owns its transaction and application lock.
+            // Calling it through INSERT ... EXEC prevents its CATCH block from
+            // rolling back and causes SQL error 3915 when a validation fails.
+            SqlCommand command = Command("OLTracking_AllocateLoan");
+            command.CommandTimeout = 90;
             Add(command, "@ProjectID", SqlDbType.Int, projectId);
             Add(command, "@ProcessID", SqlDbType.Int, processId);
             Add(command, "@LoanNumber", SqlDbType.NVarChar, loanNumber, 150);
             Add(command, "@DealNumber", SqlDbType.NVarChar, dealNumber, 150);
             Add(command, "@UserID", SqlDbType.Int, userId);
-            return Execute(command);
+            DataTable result = Table(command);
+            return result.Rows.Count == 0 ? 0 : Convert.ToInt32(result.Rows[0]["AssignmentID"]);
         }
 
         public long StartNonTrackingLoan(int projectId, int processId, string loanNumber, string dealNumber, long assignmentId, int userId)
@@ -1925,6 +1900,139 @@ DROP TABLE #Activity; DROP TABLE #Users; DROP TABLE #Processes;"
         {
             SqlCommand command = Command("OLTracking_GetHourlyProduction"); Add(command, "@ProjectID", SqlDbType.Int, projectId);
             Add(command, "@ReportDate", SqlDbType.Date, reportDate); Add(command, "@DealNumber", SqlDbType.NVarChar, dealNumber, 150); return Table(command);
+        }
+
+        public DataTable GetUserWiseProduction(int managerUserId)
+        {
+            SqlCommand command = new SqlCommand(@"
+SET NOCOUNT ON;
+DECLARE @ReportDate date=CAST(GETDATE() AS date);
+DECLARE @FromDate datetime;
+DECLARE @ToDate datetime;
+DECLARE @ManagerSubdomain nvarchar(200);
+
+SELECT @ManagerSubdomain=
+    CASE UPPER(LTRIM(RTRIM(ISNULL(manager.Subdomain,''))))
+        WHEN 'C' THEN 'CREDIT' WHEN 'S' THEN 'SERVICING'
+        ELSE UPPER(LTRIM(RTRIM(ISNULL(manager.Subdomain,'')))) END
+FROM infinityERP.dbo.EmployeeInfo manager
+WHERE manager.EmployeeID=@ManagerUserID;
+
+IF ISNULL(@ManagerSubdomain,'') NOT IN ('CREDIT','SERVICING')
+    RAISERROR('Your Credit or Servicing subdomain is not configured. Please contact the administrator.',16,1);
+
+IF CONVERT(time,GETDATE())<='08:00:00'
+BEGIN
+    SET @FromDate=DATEADD(hour,8,CAST(DATEADD(day,-1,@ReportDate) AS datetime));
+    SET @ToDate=DATEADD(hour,8,CAST(@ReportDate AS datetime));
+END
+ELSE
+BEGIN
+    SET @FromDate=DATEADD(hour,8,CAST(@ReportDate AS datetime));
+    SET @ToDate=DATEADD(day,1,@FromDate);
+END;
+
+;WITH ProjectUsers AS
+(
+    SELECT DISTINCT employee.EmployeeID UserID,employee.Code EmployeeCode,
+        employee.FirstName,employee.lastName,
+        COALESCE(NULLIF(configuration.PsuedoName,''),NULLIF(employee.Code,''),CONVERT(nvarchar(30),employee.EmployeeID)) Employee
+    FROM infinityERP.dbo.EmployeeInfo employee
+    OUTER APPLY
+    (
+        SELECT TOP (1) configured.PsuedoName
+        FROM dbo.EmployeeConfiguration configured
+        WHERE configured.EmployeeID=employee.EmployeeID AND configured.Code=employee.Code
+          AND configured.DataSource='ERP' AND ISNULL(configured.IsDelete,0)=0
+        ORDER BY configured.EmpConfigrationID DESC
+    ) configuration
+    WHERE (CASE UPPER(LTRIM(RTRIM(ISNULL(employee.Subdomain,''))))
+               WHEN 'C' THEN 'CREDIT' WHEN 'S' THEN 'SERVICING'
+               ELSE UPPER(LTRIM(RTRIM(ISNULL(employee.Subdomain,'')))) END)=@ManagerSubdomain
+      AND ISNULL(employee.IsDelete,0)=0
+      AND LTRIM(RTRIM(CONVERT(nvarchar(20),ISNULL(employee.Company,''))))<>'6'
+      AND NOT EXISTS
+      (
+          SELECT 1 FROM dbo.InitiateResignation resignation
+          WHERE resignation.EmployeeID=employee.EmployeeID
+            AND CAST(resignation.LastWorkingDate AS date)<@ReportDate
+      )
+), ProductionByProject AS
+(
+    SELECT assignment.ProjectID,assignment.UserID,assignment.ProcessID,flow.ProcessName,COUNT(1) Production
+    FROM dbo.OLTracking_Assignment assignment
+    JOIN dbo.OLTracking_Item item ON item.ItemID=assignment.ItemID AND ISNULL(item.IsDeleted,0)=0
+    CROSS APPLY dbo.OLTracking_EffectiveProcessFlow(assignment.ProjectID,item.DealNumber) flow
+    WHERE assignment.AssignmentStatus='Completed'
+      AND assignment.CompletedDate>=@FromDate AND assignment.CompletedDate<@ToDate
+      AND flow.ProcessID=assignment.ProcessID
+      AND ISNULL(flow.ProductivityType,N'Loan Based Productivity')<>N'Hourly Productivity'
+    GROUP BY assignment.ProjectID,assignment.UserID,assignment.ProcessID,flow.ProcessName
+), Production AS
+(
+    SELECT production.UserID,production.ProcessName,SUM(production.Production) Production,
+        MAX(COALESCE(
+            CASE WHEN NULLIF(LTRIM(RTRIM(userTarget.Target)),'') IS NOT NULL
+                       AND LTRIM(RTRIM(userTarget.Target)) NOT LIKE '%[^0-9.]%'
+                 THEN CONVERT(decimal(18,2),userTarget.Target) END,
+            CASE WHEN NULLIF(LTRIM(RTRIM(processTarget.Maturity)),'') IS NOT NULL
+                       AND LTRIM(RTRIM(processTarget.Maturity)) NOT LIKE '%[^0-9.]%'
+                 THEN CONVERT(decimal(18,2),processTarget.Maturity) END,
+            CAST(CASE REPLACE(UPPER(production.ProcessName),' ','')
+                WHEN 'LOANSETUP' THEN 6 WHEN 'CREDIT' THEN 5 WHEN 'COMPLIANCEREVIEW' THEN 7
+                WHEN 'COMPLIANCEQC' THEN 13 WHEN 'CREDITQC' THEN 6
+                WHEN 'REVIEW' THEN 2 WHEN 'QC' THEN 3 ELSE 0 END AS decimal(18,2)))) DailyTarget
+    FROM ProductionByProject production
+    JOIN infinityERP.dbo.EmployeeInfo employee ON employee.EmployeeID=production.UserID
+    OUTER APPLY
+    (
+        SELECT TOP (1) target.Target
+        FROM dbo.UserTarget target
+        WHERE target.ProjectID=production.ProjectID AND target.ProcessID=production.ProcessID
+          AND RTRIM(target.Code)=RTRIM(employee.Code) AND ISNULL(target.IsDelete,0)=0
+        ORDER BY ISNULL(target.UpdatedDate,target.AddedDate) DESC,target.ID DESC
+    ) userTarget
+    OUTER APPLY
+    (
+        SELECT TOP (1) matrix.Maturity
+        FROM dbo.TargetMatrixMaster matrix
+        WHERE matrix.ProjectID=CONVERT(nvarchar(20),production.ProjectID)
+          AND matrix.ProcessID=CONVERT(nvarchar(20),production.ProcessID)
+          AND (matrix.ProductID IS NULL OR matrix.ProductID='' OR matrix.ProductID='0')
+        ORDER BY matrix.TargetMatrixID DESC
+    ) processTarget
+    GROUP BY production.UserID,production.ProcessName
+), Result AS
+(
+    SELECT users.UserID,users.EmployeeCode,users.FirstName,users.lastName,users.Employee,
+        production.ProcessName Process,ISNULL(production.Production,0) Production,
+        loginInfo.InTime,loginInfo.OutTime,ISNULL(production.DailyTarget,0) DailyTarget
+    FROM ProjectUsers users
+    LEFT JOIN Production production ON production.UserID=users.UserID
+    OUTER APPLY
+    (
+        SELECT TOP (1) onlineLogin.[In] InTime,onlineLogin.[Out] OutTime
+        FROM infinityus.dbo.Online_Login onlineLogin
+        WHERE RTRIM(onlineLogin.Code)=RTRIM(users.EmployeeCode)
+          AND CAST(onlineLogin.[date] AS date)=@ReportDate
+        ORDER BY onlineLogin.[In]
+    ) loginInfo
+)
+SELECT ROW_NUMBER() OVER(ORDER BY EmployeeCode,CASE WHEN Process IS NULL THEN 1 ELSE 0 END,Process) SrNo,
+    ISNULL(EmployeeCode,'')+':'+LTRIM(RTRIM(ISNULL(FirstName,'')+' '+ISNULL(lastName,''))) Code,
+    Employee,Process,Production,
+    CASE WHEN InTime IS NULL THEN '' ELSE CONVERT(varchar(12),InTime,114) END InTime,
+    CASE WHEN InTime IS NULL AND OutTime IS NULL THEN ''
+         WHEN OutTime IS NULL THEN 'CurrentLogin'
+         ELSE CONVERT(varchar(12),OutTime,114) END OutTime,
+    CASE WHEN InTime IS NULL THEN '' ELSE
+        CONVERT(varchar(10),DATEDIFF(minute,InTime,ISNULL(OutTime,GETDATE()))/60)+':'+
+        RIGHT('0'+CONVERT(varchar(2),DATEDIFF(minute,InTime,ISNULL(OutTime,GETDATE()))%60),2) END TotalHours,
+    CAST(CASE WHEN DailyTarget>0 THEN Production/DailyTarget*100 ELSE 0 END AS decimal(18,2)) ProductionPer
+FROM Result
+ORDER BY EmployeeCode,CASE WHEN Process IS NULL THEN 1 ELSE 0 END,Process;") { CommandType = CommandType.Text, CommandTimeout = 120 };
+            Add(command, "@ManagerUserID", SqlDbType.Int, managerUserId);
+            return Table(command);
         }
 
         public DataTable GetReallocationUsers(int projectId, string dealNumber, int processId)

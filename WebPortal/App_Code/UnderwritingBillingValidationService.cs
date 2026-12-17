@@ -121,8 +121,9 @@ ORDER BY batch.EntryDate,item.ItemID,field.DisplayOrder,field.FieldConfigId;", c
 SELECT DISTINCT project.ProjectID,LTRIM(RTRIM(project.ProjectName)) ProjectName
 FROM dbo.UserProjectConfiguration userProject
 INNER JOIN dbo.Project project ON project.ProjectID=userProject.ProjectID
-INNER JOIN LatestInvoice invoice ON invoice.ProjectID=userProject.ProjectID AND invoice.RowNo=1
+LEFT JOIN LatestInvoice invoice ON invoice.ProjectID=userProject.ProjectID AND invoice.RowNo=1
 WHERE ((@EmployeeID=277 AND project.SubdomainID=19) OR (@EmployeeID=6823 AND project.SubdomainID=15))
+  AND (invoice.ProjectID IS NOT NULL OR project.ProjectID=695)
   AND ISNULL(project.IsDelete,0)=0
 ORDER BY ProjectName;";
             List<UnderwritingTrackerProject> projects = new List<UnderwritingTrackerProject>();

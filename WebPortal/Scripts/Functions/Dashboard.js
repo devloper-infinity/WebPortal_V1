@@ -200,13 +200,21 @@ function dashboard_viewalertdetails(AlertId, Index) {
         success: function (res1) {
             var dataArray = JSON.parse(res1.d);
             $.each(dataArray, function (data1, value1) {
-                document.getElementById("dasboard_popalertsubject").innerHTML = value1.Subject;
-                document.getElementById("dasboard_popalertmessage").innerHTML = value1.Message;
+                $("#dasboard_popalertsubject").text(value1.Subject || "Dashboard Alert");
+                $("#dasboard_popalertmessage").html(value1.Message || "");
+                var hasAttachment = value1.Attachment && String(value1.Attachment).trim() !== "";
+                $("#dashboard_alertAttachmentRow").toggle(!!hasAttachment);
+                $("#dashboard_alertDownload").attr("href", hasAttachment ? "DashboardEmployee.aspx?downloadAlertId=" + encodeURIComponent(AlertId) : "#");
 
             });
         }
     });
     $('#dashboard_alertdetails').modal('show');
+}
+
+function dashboard_downloadattachment(AlertId, Index) {
+    window.location.href = "DashboardEmployee.aspx?downloadAlertId=" + encodeURIComponent(AlertId);
+    return false;
 }
 
 function summary_totalclick(WorkingBranch, DomainId, Subdomain, Criteria) {

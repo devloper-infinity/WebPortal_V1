@@ -1,6 +1,7 @@
 <%@ Page Title="Dashboard Alerts" Language="C#" MasterPageFile="~/Admin/Admin.Master" AutoEventWireup="true" CodeBehind="DashboardAlert.aspx.cs" Inherits="WebPortal.Admin.DashboardAlert" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <script src="../ckeditor/ckeditor.js"></script>
     <style>
         :root { --da-primary:#2563eb; --da-dark:#0f172a; --da-muted:#64748b; --da-line:#e2e8f0; --da-bg:#f8fafc; }
         .da-page { color:var(--da-dark); }
@@ -19,7 +20,10 @@
         .da-page label { margin-bottom:6px; color:#334155; font-size:13px; font-weight:700; }
         .da-page .form-control { min-height:40px; border-color:#cbd5e1; border-radius:7px; }
         .da-page .form-control:focus { border-color:var(--da-primary); box-shadow:0 0 0 3px rgba(37,99,235,.12); }
-        #daMessage { min-height:115px; resize:vertical; }
+        #daMessage { min-height:180px; resize:vertical; }
+        .da-rich-text { line-height:1.55; }
+        .da-rich-text p { margin:0 0 .65em; }
+        .da-rich-text ul,.da-rich-text ol { margin:.4em 0 .75em; padding-left:24px; }
         .da-audience { display:none; padding:14px; margin-top:5px; border:1px solid var(--da-line); border-radius:8px; background:var(--da-bg); }
         .da-audience-list { height:205px; overflow:auto; padding:8px; border:1px solid #cbd5e1; border-radius:7px; background:#fff; }
         .da-user { display:flex; align-items:center; gap:8px; padding:7px 8px; margin:0; border-bottom:1px solid #f1f5f9; font-weight:500!important; cursor:pointer; }
@@ -59,7 +63,7 @@
                 <div class="row">
                     <div class="col-lg-8 form-group"><label for="daSubject">Subject <span class="text-danger">*</span></label><input id="daSubject" class="form-control" maxlength="250" autocomplete="off" /></div>
                     <div class="col-lg-4 form-group"><label for="daEffectiveDate">Effective date <span class="text-danger">*</span></label><input id="daEffectiveDate" type="date" class="form-control" /></div>
-                    <div class="col-12 form-group"><label for="daMessage">Alert message <span class="text-danger">*</span></label><textarea id="daMessage" class="form-control" maxlength="4000" placeholder="Enter the alert message"></textarea></div>
+                    <div class="col-12 form-group"><label for="daMessage">Alert message <span class="text-danger">*</span></label><textarea id="daMessage" class="form-control" placeholder="Enter the alert message"></textarea><small class="form-text text-muted">Format the message visually, or use Source to edit its HTML. Maximum 4,000 characters.</small></div>
                     <div class="col-lg-4 form-group"><label for="daDisplayTo">Display to <span class="text-danger">*</span></label>
                         <select id="daDisplayTo" class="form-control"><option value="">Select audience</option><option value="All">All users</option><option value="Branch wise">Branch wise</option><option value="PMAndAbove">PM and above</option><option value="Senior">Senior management</option></select>
                     </div>
@@ -98,6 +102,7 @@
                     .then(function (r) { var value = r.d; return typeof value === 'string' ? JSON.parse(value) : value; });
             }
             function text(value) { return $('<div>').text(value == null ? '' : value).html(); }
+            function messageHtml(value) { return value == null ? '' : String(value); }
             function value(row, names) { for (var i=0;i<names.length;i++) if (row[names[i]] != null) return row[names[i]]; return ''; }
             function notify(icon, title, message) { if (window.Swal) Swal.fire({icon:icon,title:title,text:message}); else alert(message); }
             function errorMessage(xhr) { try { return JSON.parse(xhr.responseText).Message || 'Request failed.'; } catch(e) { return 'Request failed. Please try again.'; } }
@@ -120,7 +125,7 @@
                     if (alertTable) alertTable.destroy();
                     alertTable=$('#daAlertTable').DataTable({data:rows||[],responsive:true,pageLength:10,order:[[5,'desc']],columns:[
                         {data:null,render:function(d,t,r,m){return m.row+1;}},{data:null,render:function(d,t,r){return text(value(r,['Subject']));}},
-                        {data:null,className:'da-message-cell',render:function(d,t,r){return text(value(r,['Message']));}},{data:null,render:function(d,t,r){return text(value(r,['EffectiveDate']));}},
+                        {data:null,className:'da-message-cell',render:function(d,t,r){var html=messageHtml(value(r,['Message']));return t==='display'?'<div class="da-rich-text">'+html+'</div>':$('<div>').html(html).text();}},{data:null,render:function(d,t,r){return text(value(r,['EffectiveDate']));}},
                         {data:null,render:function(d,t,r){return text(value(r,['AddedByName','AddedBy']));}},{data:null,render:function(d,t,r){return text(value(r,['AddedDate']));}}
                     ]});
                 });
@@ -139,16 +144,19 @@
                     ]});
                 }).fail(function(x){notify('error','Unable to load report',errorMessage(x));});
             }
-            function resetForm(){ $('#daSubject,#daMessage,#daAttachment,#daUserSearch').val('');$('#daEffectiveDate').val(new Date().toISOString().slice(0,10));$('#daDisplayTo,#daBranch').val('');$('#daBranchWrap,#daAudience').hide();users=[];selectedUsers={};renderUsers(); }
+            function editorData(){ return window.CKEDITOR && CKEDITOR.instances.daMessage ? CKEDITOR.instances.daMessage.getData() : $('#daMessage').val(); }
+            function resetForm(){ $('#daSubject,#daAttachment,#daUserSearch').val('');if(window.CKEDITOR&&CKEDITOR.instances.daMessage)CKEDITOR.instances.daMessage.setData('');else $('#daMessage').val('');$('#daEffectiveDate').val(new Date().toISOString().slice(0,10));$('#daDisplayTo,#daBranch').val('');$('#daBranchWrap,#daAudience').hide();users=[];selectedUsers={};renderUsers(); }
             function publish() {
-                var subject=$.trim($('#daSubject').val()),message=$.trim($('#daMessage').val()),date=$('#daEffectiveDate').val(),display=$('#daDisplayTo').val(),ids=Object.keys(selectedUsers),file=$('#daAttachment')[0].files[0];
+                var subject=$.trim($('#daSubject').val()),message=$.trim(editorData()),date=$('#daEffectiveDate').val(),display=$('#daDisplayTo').val(),ids=Object.keys(selectedUsers),file=$('#daAttachment')[0].files[0];
                 if(!subject||!message||!date||!display){notify('warning','Required fields','Complete subject, message, effective date, and audience.');return;}
+                if(message.length>4000){notify('warning','Message too long','The formatted message must be 4,000 characters or fewer.');return;}
                 if(!ids.length){notify('warning','Select recipients','Select at least one employee.');return;}
                 if(file && file.size>5*1024*1024){notify('warning','File too large','Attachment must be 5 MB or smaller.');return;}
                 function save(base64){$('#daSubmit').prop('disabled',true);call('SaveAlert',{subject:subject,message:message,effectiveDate:date,displayTo:display,userIds:ids,attachmentName:file?file.name:'',attachmentBase64:base64||''}).done(function(r){if(r.Success){notify('success','Alert published',r.Message);resetForm();loadAlerts();loadSubjects();}else notify('error','Unable to publish',r.Message);}).fail(function(x){notify('error','Unable to publish',errorMessage(x));}).always(function(){$('#daSubmit').prop('disabled',false);});}
                 if(file){var reader=new FileReader();reader.onload=function(e){save(String(e.target.result).split(',')[1]||'');};reader.onerror=function(){notify('error','Attachment error','The selected file could not be read.');};reader.readAsDataURL(file);}else save('');
             }
             $(function(){
+                if(window.CKEDITOR){CKEDITOR.replace('daMessage',{height:220,toolbar:[{name:'document',items:['Source']},{name:'clipboard',items:['Undo','Redo']},{name:'basicstyles',items:['Bold','Italic','Underline','Strike','RemoveFormat']},{name:'paragraph',items:['NumberedList','BulletedList','Outdent','Indent','Blockquote']},{name:'styles',items:['Format']},{name:'links',items:['Unlink']}],removePlugins:'elementspath',resize_enabled:true,allowedContent:'p br strong b em i u s strike ul ol li blockquote h1 h2 h3 h4'});}
                 $('#daEffectiveDate').val(new Date().toISOString().slice(0,10)); loadBranches(); loadAlerts(); loadSubjects();
                 $('#daDisplayTo').on('change',function(){var branch=this.value==='Branch wise';$('#daBranchWrap').toggle(branch);$('#daAudience').toggle(!!this.value&&!branch);if(!branch)loadUsers();else{users=[];renderUsers();}});
                 $('#daBranch').on('change',loadUsers);$('#daUserSearch').on('input',renderUsers);$('#daAudienceList').on('change','.da-user-check',function(){if(this.checked)selectedUsers[this.value]=true;else delete selectedUsers[this.value];updateCount();});

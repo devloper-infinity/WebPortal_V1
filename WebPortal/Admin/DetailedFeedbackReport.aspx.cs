@@ -150,11 +150,7 @@ namespace WebPortal.Admin
                     if (!ServicingReports.TryGetValue(batchID, out state)) throw new InvalidOperationException("Report session expired. Please try again.");
                     FileName = state.Item2;
                     book = state.Item1;
-                    if (book == null)
-                    {
-                        book = new Spire.Xls.Workbook();
-                        book.LoadFromFile(FileName);
-                    }
+                    if (book == null) throw new InvalidOperationException("Report workbook is no longer available. Please try again.");
                 }
                 Action[] sheets = { () => GetGraphicalView("Servicing","Infinity"), () => CLientwiseErrorTrending("Servicing","Infinity"), () => ReviewersFeedbackSummary("Servicing","Infinity"), () => ReviewerVsQcerErrorCounts("Servicing","Infinity"), () => NoErrorFilesAnalysis("Servicing","Infinity"), () => Reviewerwiseclientwiseerrors("Servicing","Infinity"), () => ReviewerQCClientwiseerrors("Servicing","Infinity"), () => QCersPerformance("Servicing","Infinity"), () => CategorySheet("Servicing","Infinity"), () => SubcategorySheet("Servicing","Infinity"), () => getInternalFeedbacks("Servicing","Infinity"), () => getClientFeedbacks("Servicing","Infinity"), () => getReQCFeedbacks("Servicing","Infinity"), () => getRebuttalFeedbacks("Servicing","Infinity"), () => GetClientQualityReport("Servicing","Infinity") };
                 string[] sheetNames = { "Weekly - Graphical View", "Client-wise Error Trending", "Reviewer - Feedback Summary", "Reviewer Vs Qcer Error Count", "No Error Files Analysis", "Reviewer wise client wise error", "Reviewer, QC, Client wise error", "QCer Performance", "Category", "Sub Category", "Internal Feedbacks", "Client Feedbacks", "ReQC Feedbacks", "Rebuttal Feedbacks", "Client Quality Report" };
@@ -163,9 +159,10 @@ namespace WebPortal.Admin
                     sheets[step]();
                     if (step < 14)
                     {
-                        book.SaveToFile(FileName, ExcelVersion.Version2010);
-                        ServicingReports[batchID] = Tuple.Create((Spire.Xls.Workbook)null, FileName);
-                        ReleaseServicingWorkbook();
+                        // Keep the Servicing workbook in memory between AJAX steps. Saving and
+                        // reopening the increasingly large XLSX after every sheet dominated the
+                        // generation time and provided no recovery benefit.
+                        ServicingReports[batchID] = Tuple.Create(book, FileName);
                     }
                     else
                     {
@@ -190,7 +187,13 @@ namespace WebPortal.Admin
         {
             object batchID = HttpContext.Current.Session["ServicingDetailedFeedbackBatchID"];
             if (batchID != null) { SqlCommand clean = SQLHelper.GetCommand(CommandType.StoredProcedure, "usp_ServicingDFR_ClearSelection"); SQLHelper.AddParamToSQLCmd(clean, "@BatchID", SqlDbType.UniqueIdentifier, 0, ParameterDirection.Input, batchID); SQLHelper.AddParamToSQLCmd(clean, "@UserID", SqlDbType.Int, 0, ParameterDirection.Input, userID); SQLHelper.ExecuteScalarCmd(clean); }
-            if (batchID != null) lock (ServicingReportLock) ServicingReports.Remove((Guid)batchID);
+            if (batchID != null) lock (ServicingReportLock)
+            {
+                Tuple<Spire.Xls.Workbook, string> state;
+                if (ServicingReports.TryGetValue((Guid)batchID, out state) && state.Item1 != null)
+                    try { state.Item1.Dispose(); } catch { }
+                ServicingReports.Remove((Guid)batchID);
+            }
             HttpContext.Current.Session.Remove("ServicingDetailedFeedbackBatchID");
             HttpContext.Current.Session.Remove("ServicingDetailedFeedbackEligibleOrders");
         }

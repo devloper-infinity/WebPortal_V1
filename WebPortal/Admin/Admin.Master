@@ -201,8 +201,8 @@
                 <asp:ScriptReference Path="~/Scripts/US/CoditionAnalysis.js" />
                 <asp:ScriptReference Path="~/Scripts/US/InfinityFeedbackOnshore.js" />
                 <asp:ScriptReference Path="~/Scripts/US/ConditionClearingReport.js" />
-                <asp:ScriptReference Path="~/Scripts/Functions/Dashboard.js" />
-                <asp:ScriptReference Path="~/Scripts/Functions/NewDashboard.js" />
+                <asp:ScriptReference Path="~/Scripts/Functions/Dashboard.js?v=20261215.1" />
+                <asp:ScriptReference Path="~/Scripts/Functions/NewDashboard.js?v=20261215.1" />
                 <asp:ScriptReference Path="~/Scripts/Functions/QualityReport.js" />
                 <asp:ScriptReference Path="~/Scripts/Functions/OtherTask.js" />
                 <asp:ScriptReference Path="~/Scripts/Functions/SLAReport.js" />

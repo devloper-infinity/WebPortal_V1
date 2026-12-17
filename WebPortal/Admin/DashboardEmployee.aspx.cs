@@ -6,6 +6,7 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
+using System.IO;
 using System.Web;
 using System.Web.Script.Serialization;
 using System.Web.Services;
@@ -22,10 +23,55 @@ namespace WebPortal.Admin
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            int downloadAlertId;
+            if (int.TryParse(Request.QueryString["downloadAlertId"], out downloadAlertId) && downloadAlertId > 0)
+            {
+                DownloadDashboardAlertAttachment(downloadAlertId);
+                return;
+            }
+
             if (!IsPostBack && Session["LoginTime"] == null)
             {
                 Session["LoginTime"] = DateTime.Now.Ticks.ToString();
             }
+        }
+
+        private void DownloadDashboardAlertAttachment(int alertId)
+        {
+            DataTable alerts = new bllMaster().GetAllReadUnreradDashboardAlert();
+            DataRow selected = alerts == null ? null : alerts.AsEnumerable().FirstOrDefault(row =>
+                row.Table.Columns.Contains("AlertId") && Convert.ToInt32(row["AlertId"]) == alertId);
+
+            if (selected == null || !selected.Table.Columns.Contains("Attachment"))
+            {
+                Response.StatusCode = 404;
+                Response.End();
+                return;
+            }
+
+            string storedPath = Convert.ToString(selected["Attachment"]);
+            string alertFolder = Server.MapPath(@"~\EmployeeDocuments\DashboardAlert");
+            string fullPath = Path.IsPathRooted(storedPath) ? storedPath : Server.MapPath(storedPath);
+            string resolvedFolder = Path.GetFullPath(alertFolder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            string resolvedFile = Path.GetFullPath(fullPath);
+
+            if (!resolvedFile.StartsWith(resolvedFolder, StringComparison.OrdinalIgnoreCase) || !File.Exists(resolvedFile))
+            {
+                Response.StatusCode = 404;
+                Response.End();
+                return;
+            }
+
+            string downloadName = Path.GetFileName(resolvedFile);
+            int separator = downloadName.IndexOf('_');
+            if (separator > 0 && separator < downloadName.Length - 1) downloadName = downloadName.Substring(separator + 1);
+            downloadName = downloadName.Replace("\"", string.Empty).Replace("\r", string.Empty).Replace("\n", string.Empty);
+
+            Response.Clear();
+            Response.ContentType = MimeMapping.GetMimeMapping(downloadName);
+            Response.AddHeader("Content-Disposition", "attachment; filename=\"" + downloadName + "\"");
+            Response.TransmitFile(resolvedFile);
+            Response.End();
         }
 
         [WebMethod]

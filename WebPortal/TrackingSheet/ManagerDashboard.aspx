@@ -307,7 +307,7 @@
     <script src="OLTracking.js"></script>
     <script src="../plugins/chart.js/Chart.min.js"></script>
     <script src="../Scripts/TrackingSheet/ManagerDashboard.js?v=20261117.1"></script>
-    <script src="ManagerDashboard.Snd.js?v=20260819.1"></script>
+    <script src="ManagerDashboard.Snd.js?v=20261209.2"></script>
 
 </asp:Content>
 
@@ -335,6 +335,7 @@
             <button type="button" class="mgr-tab active" data-panel="overviewTab">Executive Overview</button>
             <button type="button" class="mgr-tab" data-panel="productivityTab">Productivity</button>
             <button type="button" class="mgr-tab" data-panel="dailyProductionTab">Daily Production</button>
+            <button type="button" class="mgr-tab" data-panel="userWiseProductionTab">User wise Production</button>
             <button type="button" class="mgr-tab" data-panel="holdReasonsTab">Hold Reasons</button>
             <button type="button" class="mgr-tab" data-panel="holdLoansTab">Hold Loans</button>
             <button type="button" class="mgr-tab" data-panel="trackingSheetTab">Tracking Sheet</button>
@@ -386,6 +387,16 @@
                 <div class="olt-field full olt-actions"><button type="button" class="olt-btn" onclick="loadDailyProduction()">Apply Filter</button><button type="button" class="olt-btn secondary" onclick="resetSndFilter('daily')">Reset</button></div>
             </div><p class="snd-report-note">All configured loan-based processes are displayed. Hourly Production processes are excluded.</p></div></div>
             <div id="dailyProcessSections" class="snd-process-sections"><div class="snd-empty">Select a project to view daily production.</div></div>
+        </section>
+
+        <section id="userWiseProductionTab" class="mgr-panel">
+            <div class="snd-title"><h3>User wise Production</h3><span>Current production day across all New ERP Tracker projects in your domain</span></div>
+            <div class="olt-actions" style="margin:0 0 12px"><button type="button" class="olt-btn secondary" onclick="loadUserWiseProduction()">Refresh</button></div>
+            <div class="snd-productivity-wrap"><table id="userWiseProductionTable" class="olt-table snd-productivity-table">
+                <thead><tr><th>Sr No</th><th>Code</th><th>Employee</th><th>Process</th><th>Production</th><th>In Time</th><th>Out Time</th><th>Total Hours</th><th>Production %</th></tr></thead>
+                <tbody id="userWiseProductionRows"><tr><td colspan="9" class="olt-empty">Loading current user wise production...</td></tr></tbody>
+                <tfoot><tr><td colspan="4">Total</td><td id="userWiseProductionTotal">0</td><td colspan="4"></td></tr></tfoot>
+            </table></div>
         </section>
 
         <section id="holdReasonsTab" class="mgr-panel">

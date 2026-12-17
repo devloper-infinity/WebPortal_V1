@@ -129,6 +129,7 @@ namespace WebPortal.App_Code.BLL
         { return dal.GetManagerSummary(projectId, dealNumber, processId, userId, productivityType, fromDate, toDate); }
         public DataTable GetDealDashboard(int projectId, string dealNumber) { return dal.GetDealDashboard(projectId, dealNumber); }
         public DataTable GetHourlyProduction(int projectId, DateTime reportDate, string dealNumber) { return dal.GetHourlyProduction(projectId, reportDate, dealNumber); }
+        public DataTable GetUserWiseProduction(int managerUserId) { return dal.GetUserWiseProduction(managerUserId); }
         public DataTable GetReallocationUsers(int projectId, string dealNumber, int processId) { return dal.GetReallocationUsers(projectId, dealNumber, processId); }
         public DataTable GetReallocationOrders(int projectId, string dealNumber, int processId, int fromUserId) { return dal.GetReallocationOrders(projectId, dealNumber, processId, fromUserId); }
         public int ReallocateOrders(int projectId, int fromUserId, int toUserId, long[] assignmentIds, string remark, bool confirmInProcess, int managerId)

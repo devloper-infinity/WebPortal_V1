@@ -49,6 +49,28 @@ namespace WebPortal.Admin
         }
 
         [WebMethod]
+        public static string GetAllEmployees()
+        {
+            if (HttpContext.Current.User.Identity.Name != "319")
+                throw new HttpException(403, "Access denied.");
+
+            SqlCommand cmd = SQLHelper.GetCommand(CommandType.StoredProcedure, "usp_GetAllEmployees");
+            SQLHelper.AddParamToSQLCmd(cmd, "@EmployeeID", SqlDbType.BigInt, 0,
+                ParameterDirection.Input, 8082);
+            DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
+            cmd.Dispose();
+            var rows = new List<Dictionary<string, object>>();
+            foreach (DataRow dr in dt.Rows)
+            {
+                var row = new Dictionary<string, object>();
+                foreach (DataColumn col in dt.Columns) row.Add(col.ColumnName, dr[col]);
+                rows.Add(row);
+            }
+            var ser = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+            return ser.Serialize(rows);
+        }
+
+        [WebMethod]
         public static string GetEmployeeInfo(int employeeId)
         {
             DataTable dt1 = new bllLogin().GetUserInformation(employeeId);

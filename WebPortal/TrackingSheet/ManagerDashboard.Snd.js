@@ -17,6 +17,7 @@
         clearHoldLoanSearch.onclick = function () { holdLoanSearch.value = ''; applyHoldLoanSearch(); };
         selectAllHoldLoans.onchange = toggleAllHoldLoans;
         selectAllResumeLoans.onchange = toggleAllResumeLoans;
+        loadUserWiseProduction();
         $('#holdLoanAvailableTable').on('change', '.hold-loan-check', function () { selectedHoldLoans[this.dataset.id] = this.checked; updateLoanHoldCounts(); });
         $('#heldLoanTable').on('change', '.resume-loan-check', function () { selectedResumeLoans[this.dataset.id] = this.checked; updateLoanHoldCounts(); });
         if (window.jQuery && $.fn.DataTable) $.fn.dataTable.ext.search.push(function (settings, data, dataIndex, rowData) {
@@ -279,6 +280,17 @@
     }
 
     window.loadDailyProduction = function () { getData('daily').then(renderDailyProduction).catch(ignore); };
+
+    window.loadUserWiseProduction = function () {
+        OLT.showLoading('Loading user wise production...');
+        OLT.call(page, 'GetUserWiseProduction').then(function (rows) {
+            OLT.hideLoading(true); rows = rows || [];
+            userWiseProductionRows.innerHTML = rows.length ? rows.map(function (row) {
+                return '<tr><td>' + row.SrNo + '</td><td>' + esc(row.Code) + '</td><td>' + esc(row.Employee) + '</td><td>' + esc(row.Process || '') + '</td><td>' + (+row.Production || 0) + '</td><td>' + esc(row.InTime) + '</td><td>' + esc(row.OutTime) + '</td><td>' + esc(row.TotalHours) + '</td><td>' + (+row.ProductionPer || 0).toFixed(2) + '</td></tr>';
+            }).join('') : '<tr><td colspan="9" class="olt-empty">No users found for your domain.</td></tr>';
+            userWiseProductionTotal.textContent = total(rows, 'Production');
+        }).catch(function () { OLT.hideLoading(true); showError(); });
+    };
 
     window.loadHoldReasonsManager = function () {
         OLT.call(page, 'GetHoldReasons').then(function (rows) {

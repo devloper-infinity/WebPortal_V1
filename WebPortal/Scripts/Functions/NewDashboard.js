@@ -1606,6 +1606,9 @@ function dash_showUnreadDashboardAlerts(callback) {
                 var alert = alerts[index++];
                 $("#dasboard_popalertsubject").text(alert.Subject || "Dashboard Alert");
                 $("#dasboard_popalertmessage").html(alert.Message || "");
+                var hasAttachment = alert.Attachment && String(alert.Attachment).trim() !== "";
+                $("#dashboard_alertAttachmentRow").toggle(!!hasAttachment);
+                $("#dashboard_alertDownload").attr("href", hasAttachment ? "DashboardEmployee.aspx?downloadAlertId=" + encodeURIComponent(alert.AlertId) : "#");
                 $("#dashboard_markAlertRead").off("click.dashboardAlert").on("click.dashboardAlert", function () {
                     var button = $(this).prop("disabled", true);
                     $.ajax({

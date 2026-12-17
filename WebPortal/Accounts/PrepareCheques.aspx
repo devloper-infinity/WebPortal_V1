@@ -234,7 +234,7 @@
             selectedRows.forEach(function (item) {
                 params = "";
                 var empId = item.EmployeeID;
-                var salary = item.NetSalary;
+                var salary = item.Amount;
                 var ddlmonth = document.getElementById("preparechequeother_month");
                 var month = ddlmonth.options[ddlmonth.selectedIndex].value;
                 var ddlyear = document.getElementById("preparechequeother_year");

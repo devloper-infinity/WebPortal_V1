@@ -16,6 +16,26 @@ function usfeedback_isAtrReviewProcess(value) {
     return value === "atr review" || value === "gap atr review";
 }
 
+function usfeedback_isStandardAtrReviewProcess(value) {
+    return $.trim(value || "").toLowerCase() === "atr review";
+}
+
+function usfeedback_setAtrReviewOptionalFields(processName) {
+    var hideOptionalFields = usfeedback_isStandardAtrReviewProcess(processName);
+    var containerIds = [
+        "usfeedback_dtiissue_container",
+        "usfeedback_noofbwr_container",
+        "usfeedback_incometype_container",
+        "usfeedback_noofsebus_container",
+        "usfeedback_noofrental_container"
+    ];
+
+    for (var i = 0; i < containerIds.length; i++) {
+        var container = usfeedback_getElement(containerIds[i]);
+        if (container) container.style.display = hideOptionalFields ? "none" : "";
+    }
+}
+
 function blankForNull(s) {
     return s == "null" || s == null ? "" : s;
 }
@@ -1561,6 +1581,7 @@ function getTaskwiseDetails(ddl) {
 
     var value = ddl.options[ddl.selectedIndex].text;
     var id = ddl.options[ddl.selectedIndex].value;
+    usfeedback_setAtrReviewOptionalFields(value);
 
     if (value == "" || value == "Select") {
         if (usfeedback_isCanopyPage()) usfeedback_bindCanopyReviewer("");
@@ -1637,6 +1658,19 @@ function usfeedback_atr_bindgrid(type, processid) {
     usfeedback_select("load1").show();
     usfeedbackRecordCount = 0;
     var columns = [];
+    var taskDropdown = usfeedback_getElement("usfeedback_task");
+    var selectedTaskName = taskDropdown && taskDropdown.selectedIndex >= 0
+        ? taskDropdown.options[taskDropdown.selectedIndex].text
+        : "";
+    var hideAtrReviewOptionalColumns = !usfeedback_isCanopyPage() &&
+        type === "ATR" && usfeedback_isStandardAtrReviewProcess(selectedTaskName);
+    var atrReviewOptionalColumns = {
+        "Seller Disclosed DTI Issue": true,
+        "# of Borrowers": true,
+        "Highest BWR Income Type": true,
+        "# of SE businesses": true,
+        "# Rental Properties": true
+    };
     var dealno = usfeedback_getElement("usfeedback_dealno").value;
     var loanno = usfeedback_getElement("usfeedback_loanno").value;
     var payload = us_getFeedbackPayload() || {};
@@ -1663,6 +1697,7 @@ function usfeedback_atr_bindgrid(type, processid) {
             }
             if (dataArray != '') {
                 $.each(dataArray[0], function (key, value) {
+                    if (hideAtrReviewOptionalColumns && atrReviewOptionalColumns[key]) return;
 
                     var my_item = {};
                     my_item.data = key;
@@ -1971,13 +2006,21 @@ function canopyfeedback_submitFeedback() {
         var sebusiness = $.trim(usfeedback_getElement("usfeedback_noofsebus").value);
         var rental = $.trim(usfeedback_getElement("usfeedback_noofrental").value);
 
+        if (usfeedback_isStandardAtrReviewProcess(value)) {
+            noofbwr = "0";
+            dtiissue = "";
+            incometype = "";
+            sebusiness = "0";
+            rental = "0";
+        }
+
         if (atrsupported == "") {
             NativePopup.fire('Validation', "Please select 'ATR Supported?'", 'warning');
             usfeedback_getElement("usfeedback_atrsupported").focus();
             return false;
         }
 
-        if (noofbwr == "") {
+        if (!usfeedback_isStandardAtrReviewProcess(value) && noofbwr == "") {
             NativePopup.fire('Validation', "Please enter '# of Borrowers'", 'warning');
             usfeedback_getElement("usfeedback_noofbwr").focus();
             return false;
@@ -1989,13 +2032,13 @@ function canopyfeedback_submitFeedback() {
             return false;
         }
 
-        if (sebusiness == "") {
+        if (!usfeedback_isStandardAtrReviewProcess(value) && sebusiness == "") {
             NativePopup.fire('Validation', "Please enter '# SE businesses'", 'warning');
             usfeedback_getElement("usfeedback_noofsebus").focus();
             return false;
         }
 
-        if (rental == "") {
+        if (!usfeedback_isStandardAtrReviewProcess(value) && rental == "") {
             NativePopup.fire('Validation', "Please enter '# Rental Properties'", 'warning');
             usfeedback_getElement("usfeedback_noofrental").focus();
             return false;
@@ -2186,13 +2229,21 @@ function usfeedback_submit() {
         var sebusiness = $.trim(usfeedback_getElement("usfeedback_noofsebus").value);
         var rental = $.trim(usfeedback_getElement("usfeedback_noofrental").value);
 
+        if (usfeedback_isStandardAtrReviewProcess(value)) {
+            noofbwr = "0";
+            dtiissue = "";
+            incometype = "";
+            sebusiness = "0";
+            rental = "0";
+        }
+
         if (atrsupported == "") {
             NativePopup.fire('Validation', "Please select 'ATR Supported?'", 'warning');
             usfeedback_getElement("usfeedback_atrsupported").focus();
             return false;
         }
 
-        if (noofbwr == "") {
+        if (!usfeedback_isStandardAtrReviewProcess(value) && noofbwr == "") {
             NativePopup.fire('Validation', "Please enter '# of Borrowers'", 'warning');
             usfeedback_getElement("usfeedback_noofbwr").focus();
             return false;
@@ -2204,13 +2255,13 @@ function usfeedback_submit() {
             return false;
         }
 
-        if (sebusiness == "") {
+        if (!usfeedback_isStandardAtrReviewProcess(value) && sebusiness == "") {
             NativePopup.fire('Validation', "Please enter '# SE businesses'", 'warning');
             usfeedback_getElement("usfeedback_noofsebus").focus();
             return false;
         }
 
-        if (rental == "") {
+        if (!usfeedback_isStandardAtrReviewProcess(value) && rental == "") {
             NativePopup.fire('Validation', "Please enter '# Rental Properties'", 'warning');
             usfeedback_getElement("usfeedback_noofrental").focus();
             return false;

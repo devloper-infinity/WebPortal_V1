@@ -287,7 +287,7 @@ namespace WebPortal.TrackingSheet
 
         private static string UserMessage(Exception exception)
         {
-            SqlException sqlException = exception as SqlException;
+            SqlException sqlException = FindSqlException(exception);
             if (sqlException == null)
                 return "The requested action could not be completed. Please try again.";
 
@@ -328,8 +328,26 @@ namespace WebPortal.TrackingSheet
                     if (sqlException.Message.IndexOf("UX_OLTracking_Assignment_OneInProcessPerUser", StringComparison.OrdinalIgnoreCase) >= 0)
                         return "Another loan is already In Process. Place it on Hold or complete it before starting another loan.";
                     return "The selected record already exists and cannot be added again.";
-                default: return "The requested action could not be completed. Please refresh the page and try again.";
+                default:
+                    // SQL errors raised by the Tracking Sheet procedures use custom
+                    // error numbers and contain messages intended for the user.  Do
+                    // not hide a newly added validation rule behind the generic
+                    // refresh-page banner.
+                    if (sqlException.Number >= 50000 && !string.IsNullOrWhiteSpace(sqlException.Message))
+                        return sqlException.Message;
+                    return "The requested action could not be completed. Please refresh the page and try again.";
             }
+        }
+
+        private static SqlException FindSqlException(Exception exception)
+        {
+            while (exception != null)
+            {
+                SqlException sqlException = exception as SqlException;
+                if (sqlException != null) return sqlException;
+                exception = exception.InnerException;
+            }
+            return null;
         }
 
         private static List<FeedbackListItem> FeedbackList(string procedure, SqlParameter parameter, string valueColumn, string textColumn)

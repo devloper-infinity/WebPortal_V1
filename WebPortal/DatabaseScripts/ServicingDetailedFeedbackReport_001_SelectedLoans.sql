@@ -632,27 +632,31 @@ GO
 CREATE PROCEDURE dbo.usp_ServicingDFR_ReviewVsQCCount @BatchID uniqueidentifier, @UserID int AS          
 BEGIN          
     SET NOCOUNT ON;          
-          
+
+    /* Materialize only the feedback rows belonging to this report.  The old
+       procedure referenced the joined CTE twice and later scanned the entire
+       (non-Servicing) ImportedFeedbacks table just to discover pivot columns. */
+    SELECT
+        F1.[UW Name], F1.[QC Name], F1.[Loan Number], F1.[Feedback Type],
+        F1.[QC Date], F1.[Emp Status],
+        WeekRange = CONVERT(varchar(10), DATEADD(dd, @@DATEFIRST - DATEPART(dw, QD.ValidQCDate) - 5, QD.ValidQCDate), 101)
+                    + '~-' +
+                    CONVERT(varchar(10), DATEADD(dd, @@DATEFIRST - DATEPART(dw, QD.ValidQCDate) + 1, QD.ValidQCDate), 101)
+    INTO #BaseData
+    FROM (SELECT DISTINCT ProjectID,LoanKey FROM dbo.ServicingDetailedFeedbackSelection
+          WHERE BatchID=@BatchID AND UserID=@UserID AND LoanKey IS NOT NULL) S
+    INNER JOIN dbo.ImportedFeedbacks_Servicing F1 ON F1.LoanKey=S.LoanKey
+    INNER JOIN dbo.Project P ON P.ProjectName=F1.Client AND P.ProjectID=S.ProjectID
+    CROSS APPLY (SELECT CASE WHEN ISDATE(F1.[QC Date])=1 THEN CONVERT(datetime,F1.[QC Date]) END AS ValidQCDate) QD
+    WHERE F1.[Emp Status]='Active' AND QD.ValidQCDate IS NOT NULL;
+
     ----------------------------------------------------------------          
     -- 1️⃣ Precompute week ranges once for each QC Date          
     ----------------------------------------------------------------          
     ;WITH BaseData AS          
     (          
-        SELECT           
-            F1.[UW Name],          
-            F1.[QC Name],          
-            F1.[Loan Number],          
-            F1.[Feedback Type],          
-            F1.[QC Date],          
-            F1.[Emp Status],          
-            WeekRange =           
-                CONVERT(varchar(10), DATEADD(dd, @@DATEFIRST - DATEPART(dw, CAST(F1.[QC Date] AS date)) - 5, CAST(F1.[QC Date] AS date)), 101)          
-                + '~-'          
-                + CONVERT(varchar(10), DATEADD(dd, @@DATEFIRST - DATEPART(dw, CAST(F1.[QC Date] AS date)) + 1, CAST(F1.[QC Date] AS date)), 101)          
-        FROM (SELECT DISTINCT ProjectID,LoanNo,LoanKey FROM dbo.ServicingDetailedFeedbackSelection WHERE BatchID=@BatchID AND UserID=@UserID) S INNER JOIN dbo.ImportedFeedbacks_Servicing F1 ON F1.LoanKey=S.LoanKey
-        INNER JOIN Project P       
-            ON P.ProjectName = F1.Client AND P.ProjectID=S.ProjectID      
-        WHERE F1.[Emp Status] = 'Active'          
+        SELECT [UW Name],[QC Name],[Loan Number],[Feedback Type],[QC Date],[Emp Status],WeekRange
+        FROM #BaseData
 ),          
           
     ----------------------------------------------------------------          
@@ -667,17 +671,17 @@ BEGIN
           
         --UNION ALL          
           
-        SELECT           
-            EC.PsuedoName AS UWName,          
-            cast(CAST(EI.JoiningDate AS DATE) as nvarchar(100)) AS Tenured          
-        FROM EmployeeInfo EI          
-        INNER JOIN EmployeeConfiguration EC           
-            ON EI.Code = (          
-                SELECT TOP 1 Code           
-                FROM EmployeeConfiguration           
-                WHERE PsuedoName = EC.PsuedoName           
-                ORDER BY AddedDate DESC          
-            )          
+        SELECT EC.PsuedoName AS UWName,
+            CASE WHEN ISDATE(EI.JoiningDate)=1 THEN CONVERT(nvarchar(100),CONVERT(date,EI.JoiningDate)) END AS Tenured
+        FROM EmployeeInfo EI
+        INNER JOIN
+        (
+            SELECT Code,PsuedoName,
+                ROW_NUMBER() OVER(PARTITION BY PsuedoName ORDER BY AddedDate DESC,EmpConfigrationID DESC) AS rn
+            FROM EmployeeConfiguration
+            WHERE ISNULL(IsDelete,0)=0
+        ) EC ON EC.Code=EI.Code AND EC.rn=1
+        WHERE EXISTS (SELECT 1 FROM #BaseData B WHERE B.[UW Name]=EC.PsuedoName)
     ),          
           
     ReviewQC AS          
@@ -758,13 +762,11 @@ BEGIN
     ----------------------------------------------------------------          
     IF OBJECT_ID('tempdb..#CleanQC') IS NOT NULL DROP TABLE #CleanQC;          
           
-    SELECT DISTINCT           
-        QCNameClean = UPPER(LTRIM(RTRIM([QC Name])))          
+    SELECT DISTINCT
+        QCNameClean = UPPER(LTRIM(RTRIM(Qcer)))
     INTO #CleanQC          
-    FROM ImportedFeedbacks          
-    WHERE [QC Name] IS NOT NULL      
-AND LTRIM(RTRIM([QC Name])) <> ''      
-    --WHERE [QC Name] IS NOT NULL;          
+    FROM #Formatted
+    WHERE Qcer IS NOT NULL AND LTRIM(RTRIM(Qcer)) <> '';
           
     ----------------------------------------------------------------          
     -- 5️⃣ Build dynamic column lists from #CleanQC          
@@ -790,6 +792,14 @@ AND LTRIM(RTRIM([QC Name])) <> ''
     ----------------------------------------------------------------          
     -- 6️⃣ Final dynamic pivot query          
     ----------------------------------------------------------------          
+    IF NULLIF(@Cols,'') IS NULL
+    BEGIN
+        SELECT TOP (0) [Week],Reviewer,Tenured AS [DOJ],Tenured1 AS [Company Tenured] FROM #Formatted;
+        DROP TABLE #Formatted;
+        DROP TABLE #CleanQC;
+        RETURN;
+    END;
+
     SET @Qry = N'          
         SELECT [Week], Reviewer,          
                Tenured AS [DOJ],          
@@ -1025,9 +1035,7 @@ BEGIN
     ) p            
      Left join EmployeeConfiguration EC on EC.Psuedoname=p.Reviewer and EC.EmpConfigrationID=(            
     select top 1 EC1.EmpConfigrationID from EmployeeConfiguration EC1 where EC1.Code=EC.Code and isnull(EC1.IsDelete,0)=0 order by EC1.AddedDate desc)            
-    left join EmployeeInfo E on E.Code=EC.Code          
-    left join ImportedFeedbacks F1 on F1.[UW Name]=p.Reviewer and F1.Client=p.Client and F1.FeedbackID=(          
-    select top 1 F2.FeedbackID from ImportedFeedbacks F2 where F2.[UW Name]=F1.[UW Name] and F2.Client=F1.Client order by cast([QC Date] as date))          
+    left join EmployeeInfo E on E.Code=EC.Code
     ORDER BY Reviewer,Client            
     '            
     print @sql            
@@ -1235,9 +1243,7 @@ BEGIN
     ) p        
      Left join EmployeeConfiguration EC on EC.Psuedoname=p.Reviewer and EC.EmpConfigrationID=(        
     select top 1 EC1.EmpConfigrationID from EmployeeConfiguration EC1 where EC1.Code=EC.Code and isnull(EC1.IsDelete,0)=0 order by EC1.AddedDate desc)        
-    left join EmployeeInfo E on E.Code=EC.Code      
-    left join ImportedFeedbacks F1 on F1.[UW Name]=p.Reviewer and F1.Client=p.Client and F1.FeedbackID=(      
-    select top 1 F2.FeedbackID from ImportedFeedbacks F2 where F2.[UW Name]=F1.[UW Name] and F2.Client=F1.Client order by cast([QC Date] as date))      
+    left join EmployeeInfo E on E.Code=EC.Code
     ORDER BY Reviewer, QCer,Client        
     '        
     print @sql        
