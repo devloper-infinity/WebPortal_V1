@@ -587,6 +587,7 @@
     function loadFinalizedTable(key, selector, force, actionRenderer) {
         if (state.loadedTabs[key] && !force) { return; }
         showTableLoader(true);
+
         post("GetFinalizedStep3", {}, function (payload) {
             try {
                 var rows = parseRows(payload);
@@ -603,11 +604,13 @@
                     { data: "UHRemark", render: textCell }
                 ], [1, 2, 3, 4, 5, 6, 7, 8, 9], "Resigned Employees");
                 state.loadedTabs[key] = !!table;
-            } catch (error) {
+            }
+            catch (error) {
                 state.loadedTabs[key] = false;
                 if (window.console) { window.console.error("Unable to render resigned employees.", error); }
                 showError("Unable to display resigned employees. Please refresh and try again.");
-            } finally {
+            }
+            finally {
                 showTableLoader(false);
             }
         }, function () {

@@ -4812,6 +4812,20 @@ VALUES(@HeaderID,@OriginalFileName,@StoredFileName,@StoredPath,GETDATE(),@Upload
             return dt;
         }
 
+
+
+        public DataTable GetAllFeedbackByDateRange_ByUser(string FromDate, string ToDate, string SubDomain, string PseudoName)
+        {
+            SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_GetAllFeedbackByDateRange_ByUser");
+            SQLHelper.AddParamToSQLCmd(cmd, "@FromDate", System.Data.SqlDbType.NVarChar, 15, System.Data.ParameterDirection.Input, FromDate);
+            SQLHelper.AddParamToSQLCmd(cmd, "@SubDomain", System.Data.SqlDbType.NVarChar, 100, System.Data.ParameterDirection.Input, SubDomain);
+            SQLHelper.AddParamToSQLCmd(cmd, "@ToDate", System.Data.SqlDbType.NVarChar, 15, System.Data.ParameterDirection.Input, ToDate);
+            SQLHelper.AddParamToSQLCmd(cmd, "@UWName", System.Data.SqlDbType.NVarChar, 300, System.Data.ParameterDirection.Input, PseudoName);
+            DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
+            return dt;
+        }
+
+
         public DataTable GetCreditAndServicingFeedbackHistory(int FeedbackID, string SubDomain)
         {
             SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_GetCreditAndServicingFeedbackHistory");
@@ -4885,6 +4899,41 @@ VALUES(@HeaderID,@OriginalFileName,@StoredFileName,@StoredPath,GETDATE(),@Upload
             return ReturnValue; //-1=Exist, 0=Fail, >0=Success
         }
 
+        public int UpdateImportedFeedback_UserFeedbackStatus(Hashtable values)
+        {
+            SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "dbo.usp_UpdateImportedFeedback_UserFeedbackStatus");
+            try
+            {
+                SQLHelper.AddParamToSQLCmd(cmd, "@FeedbackID", SqlDbType.BigInt, 0, ParameterDirection.Input, values["FeedbackID"]);
+                AddFeedbackStatusTextParam(cmd, "@FeedbackStatus", 50, values["FeedbackStatus"]);
+                AddFeedbackStatusTextParam(cmd, "@Remark", -1, values["Remark"]);
+                cmd.Parameters.Add("@UpdatedBy", SqlDbType.Int).Value = values["UpdatedBy"];
+                cmd.Parameters.Add("@ReturnValue", SqlDbType.Int).Direction = ParameterDirection.ReturnValue;
+                using (var connection = new SqlConnection(SQLHelper.ConnectionString))
+                {
+                    cmd.Connection = connection;
+                    connection.Open();
+                    cmd.ExecuteNonQuery();
+                }
+
+                return Convert.ToInt32(cmd.Parameters["@ReturnValue"].Value);
+            }
+            finally
+            {
+                cmd.Dispose();
+            }
+        }
+
+        private static void AddFeedbackStatusTextParam(SqlCommand cmd, string name, int size, object value)
+        {
+            SqlParameter parameter = new SqlParameter(name, SqlDbType.NVarChar);
+            if (size != 0)
+                parameter.Size = size;
+            parameter.Direction = ParameterDirection.Input;
+            parameter.Value = value ?? DBNull.Value;
+            cmd.Parameters.Add(parameter);
+        }
+
         public int InsertInfinityImportedFeedback_NewERP(Hashtable htParam)
         {
             SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_InsertInfinityImportedFeedback_NewERP_1");
@@ -4953,6 +5002,16 @@ VALUES(@HeaderID,@OriginalFileName,@StoredFileName,@StoredPath,GETDATE(),@Upload
             SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_ITCostReportYearly");
             SQLHelper.AddParamToSQLCmd(cmd, "@FromDate", System.Data.SqlDbType.NVarChar, 50, System.Data.ParameterDirection.Input, FromDate);
             SQLHelper.AddParamToSQLCmd(cmd, "@ToDate", System.Data.SqlDbType.NVarChar, 50, System.Data.ParameterDirection.Input, ToDate);
+            DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
+            return dt;
+        }
+
+
+        public DataTable GetDataForHRManpower(DateTime noticeFromDate, DateTime noticeToDate)
+        {
+            SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_GetDataForHRManpower");
+            SQLHelper.AddParamToSQLCmd(cmd, "@FromDate", System.Data.SqlDbType.Date, 0, System.Data.ParameterDirection.Input, noticeFromDate);
+            SQLHelper.AddParamToSQLCmd(cmd, "@ToDate", System.Data.SqlDbType.Date, 0, System.Data.ParameterDirection.Input, noticeToDate);
             DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
             return dt;
         }

@@ -395,7 +395,16 @@
     }
 
     function lmsearchdetails_submit() {
-        if (!lmsearchdetails_reviewIsComplete()) { lmsearchdetails_showReviewPendingMessage(); return false; }
+        if (!lmsearchdetails_reviewIsComplete())
+        {
+            lmsearchdetails_showReviewPendingMessage();
+
+            const today = new Date();
+            const formattedDate = today.toLocaleDateString('en-GB', {day: '2-digit',month: 'short',year: 'numeric'}).replace(/ /g, '-');
+            $("#lmsearchdetails_qcerdate").val(formattedDate);
+
+            return false;
+        }
         var lmsearchdetails_task = lmsearchdetails_element("task");
         var lmsearchdetails_processID = parseInt(lmsearchdetails_task.value, 10) || 0;
         var lmsearchdetails_taskName = lmsearchdetails_task.options[lmsearchdetails_task.selectedIndex].text;

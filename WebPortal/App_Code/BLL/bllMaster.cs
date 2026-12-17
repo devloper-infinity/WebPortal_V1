@@ -2063,6 +2063,12 @@ namespace WebPortal.App_Code.BLL
             return dalMaster.GetAllFeedbackByDateRange_NewFormat(FromDate, ToDate, SubDomain, Company);
         }
 
+        
+               public DataTable GetAllFeedbackByDateRange_ByUser(string FromDate, string ToDate, string SubDomain, string PseudoName)
+        {
+            return dalMaster.GetAllFeedbackByDateRange_ByUser(FromDate, ToDate, SubDomain, PseudoName);
+        }
+
         public DataTable GetFeedbackDetailsByID_NewFormat(int FeedbackID, string Subdomain)
         {
             return dalMaster.GetFeedbackDetailsByID_NewFormat(FeedbackID, Subdomain);
@@ -2081,6 +2087,11 @@ namespace WebPortal.App_Code.BLL
         public int UpdateInfinityImportedFeedback_NewERP(Hashtable htParam)
         {
             return dalMaster.UpdateInfinityImportedFeedback_NewERP(htParam);
+        }
+
+        public int UpdateImportedFeedback_UserFeedbackStatus(Hashtable htParam)
+        {
+            return dalMaster.UpdateImportedFeedback_UserFeedbackStatus(htParam);
         }
 
         public int UpdateFinalStatusOfImporetdFeedback(Hashtable htParam)
@@ -2112,6 +2123,11 @@ namespace WebPortal.App_Code.BLL
         public DataTable ITCostReportYearly(string FromDate, string ToDate)
         {
             return dalMaster.ITCostReportYearly(FromDate, ToDate);
+        }
+
+        public DataTable GetDataForHRManpower(DateTime noticeFromDate, DateTime noticeToDate)
+        {
+            return dalMaster.GetDataForHRManpower( noticeFromDate,  noticeToDate);
         }
 
         public DataTable ITCostReportYearlyDetail(string FromDate, string ToDate)

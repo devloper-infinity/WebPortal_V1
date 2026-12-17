@@ -15,6 +15,38 @@ namespace WebPortal.Admin
     public partial class HRManpowerReport : Page
     {
         protected void Page_Load(object sender, EventArgs e) { }
+
+        #region New Code
+
+        [WebMethod]
+        public static string GetAllData(int Month, int Year)
+        {
+            DateTime noticeFromDate = new DateTime(Year, Month, 1).AddMonths(-1).AddDays(25);
+            DateTime noticeToDate = new DateTime(Year, Month, 25);
+          
+            DataTable dt1 = new bllMaster().GetDataForHRManpower(noticeFromDate, noticeToDate);
+            List<Dictionary<string, object>> rows = new List<Dictionary<string, object>>();
+            Dictionary<string, object> row;
+            if (dt1 != null)
+            {
+                foreach (DataRow dr in dt1.Rows)
+                {
+                    row = new Dictionary<string, object>();
+                    foreach (DataColumn col in dt1.Columns)
+                    {
+                        row.Add(col.ColumnName, dr[col]);
+                    }
+                    rows.Add(row);
+                }
+            }
+            JavaScriptSerializer ser = new JavaScriptSerializer();
+            ser.MaxJsonLength = int.MaxValue;
+            return ser.Serialize(rows);
+        }
+
+
+        #endregion
+
         [WebMethod]
         public static string GetManpowerData(int Month, int Year)
         {
@@ -44,47 +76,12 @@ namespace WebPortal.Admin
             DateTime toDate = new DateTime(today.Year, today.Month, 25);
 
             using (SqlConnection connection = new SqlConnection(SQLHelper.ConnectionString))
-            using (SqlDataAdapter adapter = new SqlDataAdapter(@"
-        SELECT
-            e.*,
-            v.Name AS FullName,
-            v.Branch AS BranchName,
-            d.DepartmentName,
-            dm.DomainName,
-            ds.DesignationName,
-            v.ReportingManager,
-            dh.FirstName + ' ' + dh.LastName AS DomainHeadName,
-            lh.FirstName + ' ' + lh.LastName AS LocationHeadName,
-            v.ResignationDate,
-            v.LastWorkingDate,
-            v.Remark AS ExitRemark,
-            ISNULL(ul.ApprovedLeaves, 0) AS ApprovedLeaves
-        FROM dbo.EmployeeInfo e
-        LEFT JOIN dbo.vw_GetEmployeeAllInfo v
-            ON v.EmployeeID = e.EmployeeID
-        LEFT JOIN dbo.Department d
-            ON d.DepartmentID = e.Department
-        LEFT JOIN dbo.Domain dm
-            ON dm.DomainID = e.Domain
-        LEFT JOIN dbo.Designation ds
-            ON ds.DesignationID = e.Designation
-        LEFT JOIN dbo.EmployeeInfo dh
-            ON dh.EmployeeID = e.DomainHead
-        LEFT JOIN dbo.EmployeeInfo lh
-            ON lh.EmployeeID = e.LocationHead
-        LEFT JOIN
-        (
-            SELECT
-                Code,
-                SUM(ForDays) AS ApprovedLeaves
-            FROM dbo.UserLeaves
-            WHERE IsApproved = 1
-              AND cast(LeaveFrom as date) >= @FromDate
-              AND cast(LeaveFrom as date) < DATEADD(DAY, 1, @ToDate)
-            GROUP BY Code
-        ) ul ON ul.Code = e.Code
-        WHERE e.JobType IN ('Work From Home', 'Work From Office')
-    ", connection))
+            using (SqlDataAdapter adapter = new SqlDataAdapter(@"SELECT e.*,v.Name AS FullName,v.Branch AS BranchName,d.DepartmentName,dm.DomainName,ds.DesignationName,v.ReportingManager,
+            dh.FirstName + ' ' + dh.LastName AS DomainHeadName,lh.FirstName + ' ' + lh.LastName AS LocationHeadName, v.ResignationDate,v.LastWorkingDate,v.Remark AS ExitRemark,ISNULL(ul.ApprovedLeaves, 0) AS ApprovedLeaves FROM dbo.EmployeeInfo e
+        LEFT JOIN dbo.vw_GetEmployeeAllInfo v ON v.EmployeeID = e.EmployeeID LEFT JOIN dbo.Department d ON d.DepartmentID = e.Department
+        LEFT JOIN dbo.Domain dm ON dm.DomainID = e.Domain LEFT JOIN dbo.Designation ds ON ds.DesignationID = e.Designation
+        LEFT JOIN dbo.EmployeeInfo dh ON dh.EmployeeID = e.DomainHead LEFT JOIN dbo.EmployeeInfo lh ON lh.EmployeeID = e.LocationHead
+        LEFT JOIN (SELECT Code, SUM(ForDays) AS ApprovedLeaves FROM dbo.UserLeaves WHERE IsApproved = 1 AND cast(LeaveFrom as date) >= @FromDate AND cast(LeaveFrom as date) < DATEADD(DAY, 1, @ToDate) GROUP BY Code) ul ON ul.Code = e.Code WHERE e.JobType IN ('Work From Home', 'Work From Office')", connection))
             {
                 adapter.SelectCommand.Parameters.Add("@FromDate", SqlDbType.Date).Value = fromDate;
                 adapter.SelectCommand.Parameters.Add("@ToDate", SqlDbType.Date).Value = toDate;

@@ -421,6 +421,12 @@ FodyWeavers.xsd
 !/WebPortal/Admin/HRManpowerReport.aspx
 !/WebPortal/Admin/HRManpowerReport.aspx.cs
 !/WebPortal/Admin/HRManpowerReport.aspx.designer.cs
+!/WebPortal/Admin/UserFeedback.aspx
+!/WebPortal/Admin/UserFeedback.aspx.cs
+!/WebPortal/Admin/UserFeedback.aspx.designer.cs
+!/WebPortal/Admin/UserFeedbackStatus.aspx
+!/WebPortal/Admin/UserFeedbackStatus.aspx.cs
+!/WebPortal/Admin/UserFeedbackStatus.aspx.designer.cs
 !/WebPortal/Admin/HRReportNew.aspx
 !/WebPortal/Admin/HRReportNew.aspx.cs
 !/WebPortal/Admin/HRReportNew.aspx.designer.cs
@@ -552,6 +558,8 @@ FodyWeavers.xsd
 !/WebPortal/Scripts/Functions/
 /WebPortal/Scripts/Functions/*
 !/WebPortal/Scripts/Functions/UserMapping.js
+!/WebPortal/Scripts/Functions/UserFeedback.js
+!/WebPortal/Scripts/Functions/UserFeedbackStatus.js
 !/WebPortal/Scripts/Functions/HRReportNew.js
 !/WebPortal/Scripts/Functions/HK_MasterManagement.js
 !/WebPortal/Scripts/Functions/HK_ActivityManagement.js
@@ -606,3 +614,9 @@ FodyWeavers.xsd
 !/WebPortal/Services/
 !/WebPortal/Services/FteClientAutoBillingService.cs
 !/IHMS.EmailService/CommitmentClientAutoBilling.cs
+!/WebPortal/Accounts/CreditCardExpences.aspx
+!/WebPortal/Accounts/CreditCardExpences.aspx.cs
+!/WebPortal/Accounts/CreditCardExpences.aspx.designer.cs
+!/WebPortal/Accounts/CCExpences.xlsx
+!/WebPortal/Scripts/Accounts/CreditCardExpences.js
+!/WebPortal/DatabaseScripts/CreditCardExpences_001_Procedures.sql

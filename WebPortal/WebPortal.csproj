@@ -43,6 +43,8 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="Accounts\CreditCardExpences.aspx" />
+    <Content Include="Admin\ManpowerAnalysis.aspx" />
     <Content Include="Authorization.config" />
     <Content Include="Scripts\AuthorizationClient.js" />
     <Reference Include="AjaxControlToolkit, Version=4.5.7.1213, Culture=neutral, PublicKeyToken=28f01b0e84b6d53e, processorArchitecture=MSIL">
@@ -401,6 +403,7 @@
     <Content Include="Admin\HRInvoice.aspx" />
     <Content Include="Admin\HRReport.aspx" />
     <Content Include="Admin\HRReportNew.aspx" />
+    <Content Include="Scripts\Functions\HRManpower.js" />
     <Content Include="Scripts\Functions\HRReportNew.js" />
     <Content Include="Admin\HRReportInput.aspx" />
     <Content Include="Admin\CreditCardReconiliation.aspx" />
@@ -416,6 +419,8 @@
     <Content Include="Admin\IncrementProposalReport_Step1.aspx" />
     <Content Include="Admin\EmployeeEvaluationReport.aspx" />
     <Content Include="Admin\InfinityFeedback.aspx" />
+    <Content Include="Admin\UserFeedback.aspx" />
+    <Content Include="Admin\UserFeedbackStatus.aspx" />
     <Content Include="Admin\InfinityFeedbackOnshore.aspx" />
     <Content Include="Admin\ITCostReport.aspx" />
     <Content Include="Admin\LoanDetails.aspx" />
@@ -2965,6 +2970,8 @@
     <Content Include="Scripts\Functions\HRReports.js" />
     <Content Include="Scripts\Functions\ImportCC.js" />
     <Content Include="Scripts\Functions\InfinityFeedback.js" />
+    <Content Include="Scripts\Functions\UserFeedback.js" />
+    <Content Include="Scripts\Functions\UserFeedbackStatus.js" />
     <Content Include="Scripts\Functions\ITCostReport.js" />
     <Content Include="Scripts\Functions\KYC.js" />
     <Content Include="Scripts\Functions\Leaves.js" />
@@ -3186,6 +3193,13 @@
     <Compile Include="Accounts\CompareReportDueSalary.aspx.designer.cs">
       <DependentUpon>CompareReportDueSalary.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Accounts\CreditCardExpences.aspx.cs">
+      <DependentUpon>CreditCardExpences.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Accounts\CreditCardExpences.aspx.designer.cs">
+      <DependentUpon>CreditCardExpences.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Accounts\CreditCardMaster.aspx.cs">
       <DependentUpon>CreditCardMaster.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -3270,6 +3284,13 @@
     </Compile>
     <Compile Include="Admin\HRQuestionPaper.aspx.designer.cs">
       <DependentUpon>HRQuestionPaper.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Admin\ManpowerAnalysis.aspx.cs">
+      <DependentUpon>ManpowerAnalysis.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\ManpowerAnalysis.aspx.designer.cs">
+      <DependentUpon>ManpowerAnalysis.aspx</DependentUpon>
     </Compile>
     <Compile Include="Admin\OtherTask.Report.cs">
       <SubType>ASPXCodeBehind</SubType>
@@ -4812,6 +4833,20 @@
     <Compile Include="Admin\InfinityFeedback.aspx.cs">
       <DependentUpon>InfinityFeedback.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\UserFeedback.aspx.cs">
+      <DependentUpon>UserFeedback.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\UserFeedback.aspx.designer.cs">
+      <DependentUpon>UserFeedback.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Admin\UserFeedbackStatus.aspx.cs">
+      <DependentUpon>UserFeedbackStatus.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\UserFeedbackStatus.aspx.designer.cs">
+      <DependentUpon>UserFeedbackStatus.aspx</DependentUpon>
     </Compile>
     <Compile Include="Admin\InfinityFeedbackOnshore.aspx.cs">
       <DependentUpon>InfinityFeedbackOnshore.aspx</DependentUpon>
@@ -6437,6 +6472,7 @@
     <Content Include="ReportTemplates\Feedback_Performance_Template.xlsx" />
     <Content Include="Helpdesk\IHMSPage.Master" />
     <Content Include="Helpdesk\README.md" />
+    <Content Include="Accounts\CCExpences.xlsx" />
     <None Include="packages.config" />
     <Content Include="plugins\bootstrap-colorpicker\css\bootstrap-colorpicker.css.map" />
     <Content Include="plugins\bootstrap-colorpicker\css\bootstrap-colorpicker.min.css.map" />
