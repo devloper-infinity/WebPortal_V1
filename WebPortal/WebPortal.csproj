@@ -44,6 +44,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Content Include="Admin\ProjectTrackingFieldConfiguration.aspx" />
+    <Content Include="Admin\ProjectTrackingReport.aspx" />
     <Content Include="Authorization.config" />
     <Content Include="Scripts\AuthorizationClient.js" />
     <Reference Include="AjaxControlToolkit, Version=4.5.7.1213, Culture=neutral, PublicKeyToken=28f01b0e84b6d53e, processorArchitecture=MSIL">
@@ -2893,10 +2894,6 @@
     <Content Include="plugins\uplot\uPlot.iife.js" />
     <Content Include="plugins\uplot\uPlot.iife.min.js" />
     <Content Include="plugins\uplot\uPlot.min.css" />
-    <Content Include="Production\ProjectTrackingFieldConfiguration.aspx" />
-    <Content Include="Production\ProjectTrackingReport.aspx" />
-    <Content Include="Production\ProjectTrackingSheet.aspx" />
-    <Content Include="Production\TrackingSheetConfiguration.aspx" />
     <Content Include="Reports\ServicingConsolidatedReport.aspx" />
     <Content Include="Reports\CreditConsolidatedReport.aspx" />
     <Content Include="ResetPassword.aspx" />
@@ -3317,6 +3314,13 @@
     </Compile>
     <Compile Include="Admin\ProjectTrackingFieldConfiguration.aspx.designer.cs">
       <DependentUpon>ProjectTrackingFieldConfiguration.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Admin\ProjectTrackingReport.aspx.cs">
+      <DependentUpon>ProjectTrackingReport.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\ProjectTrackingReport.aspx.designer.cs">
+      <DependentUpon>ProjectTrackingReport.aspx</DependentUpon>
     </Compile>
     <Compile Include="Admin\TeamMeetingPageBase.cs">
       <SubType>ASPXCodeBehind</SubType>
@@ -5733,41 +5737,6 @@
     <Compile Include="MenuService.aspx.designer.cs">
       <DependentUpon>MenuService.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Production\Production.Master.cs">
-      <DependentUpon>Production.Master</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="Production\Production.Master.designer.cs">
-      <DependentUpon>Production.Master</DependentUpon>
-    </Compile>
-    <Compile Include="Production\ProjectTrackingFieldConfiguration.aspx.cs">
-      <DependentUpon>ProjectTrackingFieldConfiguration.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="Production\ProjectTrackingFieldConfiguration.aspx.designer.cs">
-      <DependentUpon>ProjectTrackingFieldConfiguration.aspx</DependentUpon>
-    </Compile>
-    <Compile Include="Production\ProjectTrackingReport.aspx.cs">
-      <DependentUpon>ProjectTrackingReport.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="Production\ProjectTrackingReport.aspx.designer.cs">
-      <DependentUpon>ProjectTrackingReport.aspx</DependentUpon>
-    </Compile>
-    <Compile Include="Production\ProjectTrackingSheet.aspx.cs">
-      <DependentUpon>ProjectTrackingSheet.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="Production\ProjectTrackingSheet.aspx.designer.cs">
-      <DependentUpon>ProjectTrackingSheet.aspx</DependentUpon>
-    </Compile>
-    <Compile Include="Production\TrackingSheetConfiguration.aspx.cs">
-      <DependentUpon>TrackingSheetConfiguration.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="Production\TrackingSheetConfiguration.aspx.designer.cs">
-      <DependentUpon>TrackingSheetConfiguration.aspx</DependentUpon>
-    </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Reports\ServicingConsolidatedReport.aspx.cs">
       <DependentUpon>ServicingConsolidatedReport.aspx</DependentUpon>
@@ -6598,7 +6567,6 @@
     <Content Include="Reports\Report.Master" />
     <Content Include="User\User.Master" />
     <Content Include="Templates\StatementFormat.xlsx" />
-    <Content Include="Production\Production.Master" />
     <Content Include="TrackingSheet\OLTracking.css" />
     <Content Include="TrackingSheet\OLTracking.js" />
     <Content Include="US\USAdmin.Master" />
@@ -6632,6 +6600,7 @@
     <Folder Include="InvoiceDocs\" />
     <Folder Include="OtherBillingDocuments\" />
     <Folder Include="OtherTaskDocuments\" />
+    <Folder Include="Production\" />
     <Folder Include="ReportDocument\" />
     <Folder Include="SalarySlip\" />
     <Folder Include="SearchDocuments\" />
