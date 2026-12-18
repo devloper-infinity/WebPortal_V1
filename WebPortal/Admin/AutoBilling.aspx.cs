@@ -295,10 +295,10 @@ namespace WebPortal.Admin
             // Configure one recipient email per Domain.
             var domainEmails = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                  { "Title", "anita@infinity-data.com" },
-                { "Valuation", "anita@infinity-data.com" },
-                { "Freight", "anita@infinity-data.com" },
-                { "FTE", "anita@infinity-data.com" },
+                  { "Title", "v.rohan@infinityinternationals.us" },
+                { "Valuation", "n.nilkanth@infinity-data.com" },
+                { "Freight", "v.rohan@infinityinternationals.us" },
+                { "FTE", "n.nilkanth@infinity-data.com" },
                 { "UnderwritingCredit", "n.nilkanth@infinity-data.com" },
                 { "UnderwritingServicing", "n.nilkanth@infinity-data.com" }
                 //{ "Title", "anita@infinity-data.com" },
@@ -341,10 +341,11 @@ namespace WebPortal.Admin
                 bool validateUpdate = (domain.Equals("Title", StringComparison.OrdinalIgnoreCase) && project != "364-005") || domain.Equals("Valuation", StringComparison.OrdinalIgnoreCase) || domain.Equals("Freight", StringComparison.OrdinalIgnoreCase) || domain.StartsWith("Underwriting", StringComparison.OrdinalIgnoreCase);
                 if (validateUpdate)
                 {
-                    DataRow validation = UpdateBillingProject(domain, project, fromDate, toDate, table.Rows.Count, billingAddedBy);
+                    int billableCount = domain.Equals("Title", StringComparison.OrdinalIgnoreCase) ? CountTitleBillableRows(table) : table.Rows.Count;
+                    DataRow validation = UpdateBillingProject(domain, project, fromDate, toDate, billableCount, billingAddedBy);
                     if (validation == null || !Convert.ToBoolean(validation["Success"]))
                     {
-                        failed.Add(new { Project = project, DisplayedCount = table.Rows.Count, ActualCount = validation == null ? 0 : Convert.ToInt32(validation["ActualCount"]), Reason = validation == null ? "Update validation returned no result." : Convert.ToString(validation["Reason"]) });
+                        failed.Add(new { Project = project, DisplayedCount = billableCount, ActualCount = validation == null ? 0 : Convert.ToInt32(validation["ActualCount"]), Reason = validation == null ? "Update validation returned no result." : Convert.ToString(validation["Reason"]) });
                         continue;
                     }
                 }
@@ -352,18 +353,18 @@ namespace WebPortal.Admin
                 summaries.TryGetValue(project, out summary);
                 byte[] attachment = BuildExcel(table, project);
                 string body = BuildAutoBillingEmailBody(domain, project, fromDate, summary);
-                //using (var mail = new MailMessage()) using (var stream = new MemoryStream(attachment))
-                //{
-                //    AddRecipients(mail.To, projectToEmail);
-                //    //if (domain.Equals("FTE", StringComparison.OrdinalIgnoreCase)) AddRecipients(mail.CC, projectCcEmail);
-                //    AddRecipients(mail.CC, ccEmail);
-                //    mail.Bcc.Add("n.nilkanth@infinity-data.com");
-                //    bool isFreight733 = domain.Equals("Freight", StringComparison.OrdinalIgnoreCase) && project == "733-002";
-                //    mail.From = new MailAddress("ack@infinity-data.com", "Auto Billing", Encoding.UTF8); mail.Subject = isFreight733 ? project + "-Client Billing - " + period + " ( Freight )" : project + " Auto Billing - " + period; mail.Body = body; mail.IsBodyHtml = true;
-                //    string attachmentName = isFreight733 ? project + "_Freight_Billing_" + fromDate.ToString("dd-MMM-yyyy") + "_to_" + toDate.ToString("dd-MMM-yyyy") + ".xlsx" : project + "-Billing Details-" + period.Replace("~", "-") + ".xlsx";
-                //    mail.Attachments.Add(new Attachment(stream, attachmentName, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
-                //    using (var client = new SmtpClient("smtp.office365.com", 587)) { client.Credentials = new NetworkCredential("ack@infinity-data.com", new bllSendMail().GetPassword("ackdata")); client.EnableSsl = true; ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; client.Send(mail); }
-                //}
+                using (var mail = new MailMessage()) using (var stream = new MemoryStream(attachment))
+                {
+                    AddRecipients(mail.To, projectToEmail);
+                    //if (domain.Equals("FTE", StringComparison.OrdinalIgnoreCase)) AddRecipients(mail.CC, projectCcEmail);
+                   // AddRecipients(mail.CC, ccEmail);
+                    mail.Bcc.Add("n.nilkanth@infinity-data.com");
+                    bool isFreight733 = domain.Equals("Freight", StringComparison.OrdinalIgnoreCase) && project == "733-002";
+                    mail.From = new MailAddress("ack@infinity-data.com", "Auto Billing", Encoding.UTF8); mail.Subject = isFreight733 ? project + "-Client Billing - " + period + " ( Freight )" : project + " Auto Billing - " + period; mail.Body = body; mail.IsBodyHtml = true;
+                    string attachmentName = isFreight733 ? project + "_Freight_Billing_" + fromDate.ToString("dd-MMM-yyyy") + "_to_" + toDate.ToString("dd-MMM-yyyy") + ".xlsx" : project + "-Billing Details-" + period.Replace("~", "-") + ".xlsx";
+                    mail.Attachments.Add(new Attachment(stream, attachmentName, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
+                    using (var client = new SmtpClient("smtp.office365.com", 587)) { client.Credentials = new NetworkCredential("ack@infinity-data.com", new bllSendMail().GetPassword("ackdata")); client.EnableSsl = true; ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; client.Send(mail); }
+                }
                 sent++;
             }
             return Serialize(new { Message = sent + " project email(s) sent successfully." + (failed.Count > 0 ? " " + failed.Count + " project(s) were not updated and no email was sent." : ""), Failed = failed });
@@ -408,6 +409,22 @@ WHERE LTRIM(RTRIM(P.ProjectName))=LTRIM(RTRIM(@ProjectName))
             SQLHelper.AddParamToSQLCmd(command, "@ExpectedCount", SqlDbType.Int, 0, ParameterDirection.Input, expectedCount);
             SQLHelper.AddParamToSQLCmd(command, "@BillingAddedBy", SqlDbType.Int, 0, ParameterDirection.Input, employeeId);
             DataTable result = SQLHelper.ExecuteDataTableCmd(command); return result == null || result.Rows.Count == 0 ? null : result.Rows[0];
+        }
+
+        private static int CountTitleBillableRows(DataTable table)
+        {
+            DataColumn statusColumn = null;
+            foreach (string name in new[] { "Final Status", "Status", "OrderStatus", "Order Status" })
+                if (table.Columns.Contains(name)) { statusColumn = table.Columns[name]; break; }
+            if (statusColumn == null) return table.Rows.Count;
+            int count = 0;
+            foreach (DataRow row in table.Rows)
+            {
+                string status = Convert.ToString(row[statusColumn]).Trim();
+                if (!status.Equals("Hold", StringComparison.OrdinalIgnoreCase) &&
+                    !status.StartsWith("On Hold", StringComparison.OrdinalIgnoreCase)) count++;
+            }
+            return count;
         }
 
         private static DataRow UpdateUnderwritingBillingProject(string domain, string project, DateTime from, DateTime to, int expectedCount, int billingAddedBy)
