@@ -655,3 +655,8 @@ FodyWeavers.xsd
 /WebPortal/Scripts/US/LoanDetails.js
 /WebPortal/App_Code/SoftwareRequestRepository.cs
 /WebPortal/App_Code/BLL/bllOLTracking.cs
+!/WebPortal/Admin/CreditCardReconcillation2.aspx
+!/WebPortal/Admin/CreditCardReconcillation2.aspx.cs
+!/WebPortal/Admin/CreditCardReconcillation2.aspx.designer.cs
+!/WebPortal/Scripts/Functions/CreditCardReconcillation2.js
+!/WebPortal/DatabaseScripts/CreditCardReconcillation2_001_EffectiveDates.sql

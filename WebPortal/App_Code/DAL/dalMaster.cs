@@ -3534,6 +3534,31 @@ VALUES(@HeaderID,@OriginalFileName,@StoredFileName,@StoredPath,GETDATE(),@Upload
 
         public int InsertCCInvoiceMonthlyData(Hashtable htParam)
         {
+            using (SqlCommand cmd = CreateCCInvoiceMonthlyCommand(htParam))
+            {
+                SQLHelper.ExecuteNonQueryCmd(cmd);
+                return Convert.ToInt32(cmd.Parameters["@ReturnValue"].Value);
+            }
+        }
+
+        internal int InsertCCInvoiceMonthlyData(Hashtable htParam, SqlTransaction transaction)
+        {
+            using (SqlCommand cmd = CreateCCInvoiceMonthlyCommand(htParam))
+            {
+                cmd.Connection = transaction.Connection;
+                cmd.Transaction = transaction;
+                foreach (SqlParameter parameter in cmd.Parameters)
+                {
+                    if (parameter.Direction == ParameterDirection.Input)
+                        parameter.Value = htParam[parameter.ParameterName.Substring(1)] ?? DBNull.Value;
+                }
+                cmd.ExecuteNonQuery();
+                return Convert.ToInt32(cmd.Parameters["@ReturnValue"].Value);
+            }
+        }
+
+        private static SqlCommand CreateCCInvoiceMonthlyCommand(Hashtable htParam)
+        {
             SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_InsertInvoiceMonthlyData");
             SQLHelper.AddParamToSQLCmd(cmd, "@HeaderID", System.Data.SqlDbType.Int, 0, System.Data.ParameterDirection.Input, htParam["HeaderID"]);
             SQLHelper.AddParamToSQLCmd(cmd, "@Month", System.Data.SqlDbType.NVarChar, 100, System.Data.ParameterDirection.Input, htParam["Month"]);
@@ -3548,9 +3573,7 @@ VALUES(@HeaderID,@OriginalFileName,@StoredFileName,@StoredPath,GETDATE(),@Upload
             SQLHelper.AddParamToSQLCmd(cmd, "@BillingDate", System.Data.SqlDbType.Date, 100, System.Data.ParameterDirection.Input, htParam["BillingDate"]);
             SQLHelper.AddParamToSQLCmd(cmd, "@AddedBy", System.Data.SqlDbType.Int, 0, System.Data.ParameterDirection.Input, htParam["AddedBy"]);
             SQLHelper.AddParamToSQLCmd(cmd, "@ReturnValue", System.Data.SqlDbType.BigInt, 0, System.Data.ParameterDirection.ReturnValue, null);
-            SQLHelper.ExecuteNonQueryCmd(cmd);
-            int ReturnValue = Convert.ToInt32(cmd.Parameters["@ReturnValue"].Value);
-            return ReturnValue;
+            return cmd;
         }
 
         public DataTable GetCanopyData(string FromDate, string ToDate)

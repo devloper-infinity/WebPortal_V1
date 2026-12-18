@@ -409,6 +409,9 @@
     <Content Include="Scripts\Functions\HRReportNew.js" />
     <Content Include="Admin\HRReportInput.aspx" />
     <Content Include="Admin\CreditCardReconiliation.aspx" />
+    <Content Include="Admin\CreditCardReconcillation2.aspx" />
+    <None Include="DatabaseScripts\CreditCardReconcillation2_001_EffectiveDates.sql" />
+    <Content Include="Scripts\Functions\CreditCardReconcillation2.js" />
     <Content Include="Admin\ImportCCStatement.aspx" />
     <Content Include="Admin\ImportFeedback.aspx" />
     <Content Include="Admin\ImportSecuritizationLoans.aspx" />
@@ -4757,6 +4760,13 @@
     </Compile>
     <Compile Include="Admin\HRReportInput.aspx.designer.cs">
       <DependentUpon>HRReportInput.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Admin\CreditCardReconcillation2.aspx.cs">
+      <DependentUpon>CreditCardReconcillation2.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\CreditCardReconcillation2.aspx.designer.cs">
+      <DependentUpon>CreditCardReconcillation2.aspx</DependentUpon>
     </Compile>
     <Compile Include="Admin\CreditCardReconiliation.aspx.cs">
       <DependentUpon>CreditCardReconiliation.aspx</DependentUpon>

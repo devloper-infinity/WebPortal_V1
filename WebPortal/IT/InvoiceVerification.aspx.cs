@@ -199,22 +199,7 @@ namespace WebPortal.IT
                 HttpPostedFile file = context.Request.Files["InvoiceFile"];
                 if (file != null && !string.IsNullOrEmpty(file.FileName))
                 {
-                    if (file.ContentLength <= 0 || file.ContentLength > 10 * 1024 * 1024)
-                        throw new InvalidOperationException("Choose a non-empty file up to 10 MB.");
-                    string name = Path.GetFileName(file.FileName), extension = Path.GetExtension(name).ToLowerInvariant();
-                    if (!Regex.IsMatch(extension, @"^\.(pdf|png|jpe?g|docx?|xlsx?)$"))
-                        throw new InvalidOperationException("Choose a PDF, image, Word or Excel file.");
-                    ValidateInvoiceFile(file, extension);
-                    string baseName = Regex.Replace(Path.GetFileNameWithoutExtension(name), @"[^A-Za-z0-9_-]", "_");
-                    if (baseName.Length > 80) baseName = baseName.Substring(0, 80);
-                    if (baseName.Length == 0) baseName = "Invoice";
-                    string relativeFolder = "InvoiceDocuments/" + period.ToString("yyyy-MM", CultureInfo.InvariantCulture) + "/" + headerID;
-                    string directory = context.Server.MapPath("~/App_Data/" + relativeFolder);
-                    Directory.CreateDirectory(directory);
-                    string storedName = baseName + "_" + Guid.NewGuid().ToString("N") + extension;
-                    savedPath = Path.Combine(directory, storedName);
-                    file.SaveAs(savedPath);
-                    attachment = relativeFolder + "/" + storedName;
+                    attachment = StoreInvoiceFile(context, file, period, headerID, out savedPath);
                 }
                 int result = SaveInvoiceRow(headerID, month, year, context.Request.Form["Remark"], context.Request.Form["InvoiceNo"], amount,
                     context.Request.Form["Utilization"], context.Request.Form["Difference"], ccNo, billingDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), attachment);
@@ -232,6 +217,27 @@ namespace WebPortal.IT
                 if (saved) return new { success = true, message = "Invoice saved successfully." };
                 return new { success = false, message = ex is InvalidOperationException ? ex.Message : "Unable to save the invoice. Please contact support." };
             }
+        }
+
+        internal static string StoreInvoiceFile(HttpContext context, HttpPostedFile file, DateTime period, int headerID, out string savedPath)
+        {
+            savedPath = null;
+            if (file.ContentLength <= 0 || file.ContentLength > 10 * 1024 * 1024)
+                throw new InvalidOperationException("Choose a non-empty file up to 10 MB.");
+            string name = Path.GetFileName(file.FileName), extension = Path.GetExtension(name).ToLowerInvariant();
+            if (!Regex.IsMatch(extension, @"^\.(pdf|png|jpe?g|docx?|xlsx?)$"))
+                throw new InvalidOperationException("Choose a PDF, image, Word or Excel file.");
+            ValidateInvoiceFile(file, extension);
+            string baseName = Regex.Replace(Path.GetFileNameWithoutExtension(name), @"[^A-Za-z0-9_-]", "_");
+            if (baseName.Length > 80) baseName = baseName.Substring(0, 80);
+            if (baseName.Length == 0) baseName = "Invoice";
+            string relativeFolder = "InvoiceDocuments/" + period.ToString("yyyy-MM", CultureInfo.InvariantCulture) + "/" + headerID;
+            string directory = context.Server.MapPath("~/App_Data/" + relativeFolder);
+            Directory.CreateDirectory(directory);
+            string storedName = baseName + "_" + Guid.NewGuid().ToString("N") + extension;
+            savedPath = Path.Combine(directory, storedName);
+            file.SaveAs(savedPath);
+            return relativeFolder + "/" + storedName;
         }
 
         private static void ValidateInvoiceFile(HttpPostedFile file, string extension)

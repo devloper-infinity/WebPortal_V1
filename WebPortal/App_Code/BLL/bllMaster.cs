@@ -1564,6 +1564,11 @@ namespace WebPortal.App_Code.BLL
             return dalMaster.InsertCCInvoiceMonthlyData(htParam);
         }
 
+        internal int InsertCCInvoiceMonthlyData(Hashtable htParam, SqlTransaction transaction)
+        {
+            return dalMaster.InsertCCInvoiceMonthlyData(htParam, transaction);
+        }
+
         public int SaveCCInvoiceMonthlyData(Hashtable htParam)
         {
             return dalMaster.SaveCCInvoiceMonthlyData(htParam);
