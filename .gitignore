@@ -660,3 +660,8 @@ FodyWeavers.xsd
 !/WebPortal/Admin/CreditCardReconcillation2.aspx.designer.cs
 !/WebPortal/Scripts/Functions/CreditCardReconcillation2.js
 !/WebPortal/DatabaseScripts/CreditCardReconcillation2_001_EffectiveDates.sql
+!/WebPortal/DatabaseScripts/CreditCardReconcillation2_002_ProductEffectiveTo.sql
+
+!/WebPortal/Scripts/Functions/CreditCardReconciliationDetails.js
+!/WebPortal/Scripts/Functions/CreditCardReconciliationStatement.js
+!/WebPortal/DatabaseScripts/CreditCardReconcillation2_003_InvoiceAmounts.sql

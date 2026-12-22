@@ -1518,10 +1518,21 @@ namespace WebPortal.App_Code.BLL
             return dalMaster.GetAllInvoiceHeaders(Month, Year);
         }
 
+        public DataTable GetAllProducts()
+        {
+            return dalMaster.GetAllProducts();
+        }
+
         public DataTable GetAllInvoiceHeaders(string Month, string Year, string Domain)
         {
             return dalMaster.GetAllInvoiceHeaders(Month, Year, Domain);
         }
+
+        public DataTable GetAllReconcileInvoice(string Month, string Year)
+        {
+            return dalMaster.GetAllReconcileInvoice(Month, Year);
+        }
+
 
         public DataTable GetInvoiceDomains()
         {
@@ -1627,6 +1638,11 @@ namespace WebPortal.App_Code.BLL
         public bool RevisedRate(int headerID, decimal previousRate, decimal revisedRate, string effectivMonth, int effectiveYear, int addedBy)
         {
             return dalMaster.RevisedRate(headerID, previousRate, revisedRate, effectivMonth, effectiveYear, addedBy);
+        }
+
+        internal int SaveReconciliationProduct(Hashtable values, bool createHeader, DateTime? effectiveTo)
+        {
+            return dalMaster.SaveReconciliationProduct(values, createHeader, effectiveTo);
         }
 
         public int DisabledCCHeader(Hashtable htParam)

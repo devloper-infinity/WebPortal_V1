@@ -411,7 +411,11 @@
     <Content Include="Admin\CreditCardReconiliation.aspx" />
     <Content Include="Admin\CreditCardReconcillation2.aspx" />
     <None Include="DatabaseScripts\CreditCardReconcillation2_001_EffectiveDates.sql" />
+    <None Include="DatabaseScripts\CreditCardReconcillation2_003_InvoiceAmounts.sql" />
+    <None Include="DatabaseScripts\CreditCardReconcillation2_002_ProductEffectiveTo.sql" />
     <Content Include="Scripts\Functions\CreditCardReconcillation2.js" />
+    <Content Include="Scripts\Functions\CreditCardReconciliationDetails.js" />
+    <Content Include="Scripts\Functions\CreditCardReconciliationStatement.js" />
     <Content Include="Admin\ImportCCStatement.aspx" />
     <Content Include="Admin\ImportFeedback.aspx" />
     <Content Include="Admin\ImportSecuritizationLoans.aspx" />
