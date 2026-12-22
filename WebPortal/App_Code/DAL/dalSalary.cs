@@ -528,8 +528,6 @@ namespace WebPortal.App_Code.DAL
             return dt;
         }
 
-
-
         public DataTable GetSalaryInfoByEmployeeID_NewERP(int EmployeeID, string Month, string Year)
         {
             SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "salary_usp_GetSalaryInfoByEmployeeID_NewERP");
@@ -539,8 +537,6 @@ namespace WebPortal.App_Code.DAL
             DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
             return dt;
         }
-
-
 
         public DataTable GetRegularSalary(string Month, int year)
         {

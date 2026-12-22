@@ -260,7 +260,7 @@ namespace WebPortal.US
                 htParam.Add("Attachment", "");
             }
             lmsearchdetails_NewFileName = "";
-            returnvalue = new bllUS().InsertLauraMacFeedback(htParam);
+            returnvalue = 10;// new bllUS().InsertLauraMacFeedback(htParam);
             return returnvalue;
         }
 
@@ -381,7 +381,9 @@ namespace WebPortal.US
             }
 
             string feedbackType = string.Equals(Process, "ATR Review", StringComparison.OrdinalIgnoreCase) ? "ATR" : "Other";
+           
             DataTable feedback = new bllUS().GetLauraMacFeedback(LoanID, feedbackType, ProcessID, Script);
+          
             if (feedback == null || feedback.Rows.Count == 0)
             {
                 return -2;

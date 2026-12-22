@@ -28,6 +28,13 @@
         .hrmr-kpi span { display:block; color:#667085; font-size:12px; }
         .hrmr-kpi strong { display:block; margin-top:4px; color:#182334; font-size:25px; }
         .hrmr-toolbar { display:flex; justify-content:space-between; gap:10px; padding:13px 15px; border-bottom:1px solid #eef1f6; align-items:center; flex-wrap:wrap; }
+        .hrmr-export-progress { position:fixed; inset:0; z-index:99999; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(15,23,42,.48); }
+        .hrmr-export-progress[hidden] { display:none; }
+        .hrmr-export-progress-card { width:min(440px,100%); padding:22px 24px; border:1px solid #dbe4f0; border-radius:12px; background:#fff; box-shadow:0 18px 50px rgba(15,23,42,.25); }
+        .hrmr-export-progress-title { margin:0 0 14px; color:#0f172a; font-size:17px; font-weight:700; }
+        .hrmr-export-progress-label { display:block; min-height:18px; margin-bottom:8px; color:#344054; font-size:13px; font-weight:700; }
+        .hrmr-export-progress-track { height:10px; overflow:hidden; border-radius:999px; background:#e8eef8; }
+        .hrmr-export-progress-fill { width:0; height:100%; border-radius:inherit; background:#1e3a8a; transition:width .2s ease; }
         .hrmr-toolbar h2 { margin:0; font-size:17px; font-weight:700; }
         .hrmr-table { margin:0; font-size:13px; }
         .hrmr .hrmr-table thead th { background:#e8eef8 !important; background-image:none !important; color:#0f172a !important; border:1px solid #cbd5e1 !important; white-space:nowrap; font-family:Bahnschrift,Arial,sans-serif !important; font-weight:700 !important; opacity:1 !important; }
@@ -95,7 +102,16 @@
             <div id="hrmr-view-location" class="hrmr-panel hrmr-view active">
                 <div class="hrmr-toolbar">
                     <div><h2>Location Wise Employee Dashboard</h2><span id="hrmrResultText" class="hrmr-muted">Loading manpower data...</span></div>
-                    <button id="hrmrExport" type="button" class="btn btn-outline-primary btn-sm">Export current view</button>
+                    <button id="hrmrExport" type="button" class="btn btn-outline-primary btn-sm">Export all tabs</button>
+                </div>
+                <div id="hrmrExportProgress" class="hrmr-export-progress" role="dialog" aria-modal="true" aria-labelledby="hrmrExportProgressTitle" aria-live="polite" hidden>
+                    <div class="hrmr-export-progress-card">
+                        <h3 id="hrmrExportProgressTitle" class="hrmr-export-progress-title">Creating Excel workbook</h3>
+                        <span id="hrmrExportProgressLabel" class="hrmr-export-progress-label">Preparing workbook...</span>
+                        <div class="hrmr-export-progress-track" role="progressbar" aria-label="Workbook export progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                            <div id="hrmrExportProgressFill" class="hrmr-export-progress-fill"></div>
+                        </div>
+                    </div>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-bordered table-hover hrmr-table">
@@ -116,18 +132,18 @@
         </section>
     </div></div>
 
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <script>
         var hrmrRows = [], hrmrDetails = [], hrmrDomainRows = [], hrmrVisible = [];
         $(function(){
-            $.ajax({url:'HRManpowerReport.aspx/GetManpowerData',type:'POST',data:'{}',contentType:'application/json; charset=utf-8',dataType:'json'})
-                .done(function(r){ var x=JSON.parse(r.d||'{}'); hrmrRows=x.Rows||[]; hrmrDetails=x.Details||[]; bindFilters(); render(); })
-                .fail(function(){ $('#hrmrBody').html('<tr><td colspan="17" class="hrmr-empty">Unable to load manpower data.</td></tr>'); });
             var now=new Date(); $('#hrmrMonth').val(now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'));
-            $('#hrmrApply').on('click',render); $('#hrmrReset').on('click',function(){ $('#hrmrLocation,#hrmrDomain').val(''); $('#hrmrSearch').val(''); render(); });
+            loadManpowerData();
+            $('#hrmrApply').on('click',loadManpowerData); $('#hrmrReset').on('click',function(){ $('#hrmrLocation,#hrmrDomain').val(''); $('#hrmrSearch').val(''); render(); });
             $('#hrmrSearch').on('keyup',function(e){ if(e.keyCode===13) render(); });
-            $('#hrmrExport').on('click',exportCsv);
+            $('#hrmrExport').on('click',exportWorkbook);
             $('.hrmr-sheet-tab').on('click',function(){var view=$(this).data('view');$('.hrmr-sheet-tab').removeClass('active');$(this).addClass('active');$('.hrmr-view').removeClass('active');$('#hrmr-view-'+view).addClass('active');if(view==='domain')loadDomainWise();if(view==='month')loadMonthwise();});
         });
+        function loadManpowerData(){var p=($('#hrmrMonth').val()||'').split('-');if(p.length!==2)return;var selectedLocation=$('#hrmrLocation').val(),selectedDomain=$('#hrmrDomain').val();$('#hrmrBody').html('<tr><td colspan="17" class="hrmr-empty">Loading manpower data...</td></tr>');$.ajax({url:'HRManpowerReport.aspx/GetManpowerData',type:'POST',data:JSON.stringify({Month:+p[1],Year:+p[0]}),contentType:'application/json; charset=utf-8',dataType:'json'}).done(function(r){var x=JSON.parse(r.d||'{}');hrmrRows=x.Rows||[];hrmrDetails=x.Details||[];bindFilters();$('#hrmrLocation').val(selectedLocation);$('#hrmrDomain').val(selectedDomain);render();}).fail(function(){ $('#hrmrBody').html('<tr><td colspan="17" class="hrmr-empty">Unable to load manpower data.</td></tr>'); });}
         function value(row,names){ for(var i=0;i<names.length;i++){ if(row[names[i]]!==undefined&&row[names[i]]!==null) return row[names[i]]; } return ''; }
         function number(row,names){ var n=parseFloat(value(row,names)); return isNaN(n)?0:n; }
         function locationOf(r){ return String(value(r,['BranchName','Location','Branch'])||'Unassigned'); }
@@ -138,12 +154,12 @@
         function fill(id,items,label){ var e=$(id).empty().append($('<option/>').val('').text(label)); $.each(items,function(_,x){e.append($('<option/>').val(x).text(x));}); }
         function filtered(){ var l=$('#hrmrLocation').val(),d=$('#hrmrDomain').val(),q=$.trim($('#hrmrSearch').val()).toLowerCase(); return hrmrRows.filter(function(r){return (!l||locationOf(r)===l)&&(!d||domainOf(r)===d)&&(!q||(locationOf(r)+' '+domainOf(r)).toLowerCase().indexOf(q)>=0);}); }
         function detailsFiltered(){var l=$('#hrmrLocation').val(),d=$('#hrmrDomain').val(),q=$.trim($('#hrmrSearch').val()).toLowerCase();return hrmrDetails.filter(function(r){return(!l||locationOf(r)===l)&&(!d||domainOf(r)===d)&&(!q||(locationOf(r)+' '+domainOf(r)+' '+value(r,['EmpFullName','EmployeeName','EmpName'])).toLowerCase().indexOf(q)>=0);});}
-        function totals(rows){var x={Total:0,OnFloor:0,Resigned:0,Absconding:0,WFH:0,WFO:0,Leaves:0};$.each(rows,function(_,r){x.Total+=number(r,['Total']);x.OnFloor+=number(r,['OnFloor']);x.Resigned+=number(r,['Resigned']);x.Absconding+=number(r,['Absconding']);x.WFH+=number(r,['WorkFromHome','WFH']);x.WFO+=number(r,['WorkFromOffice','WFO']);x.Leaves+=number(r,['ApprovedLeaves','Leaves']);});return x;}
+        function totals(rows){var x={Total:0,OnFloor:0,Resigned:0,Absconding:0,WFH:0,WFO:0,Leaves:0,NoticePeriod:0},noticeBranches=Object.create(null);$.each(rows,function(_,r){x.Total+=number(r,['Total']);x.OnFloor+=number(r,['OnFloor']);x.Resigned+=number(r,['Resigned']);x.Absconding+=number(r,['Absconding']);x.WFH+=number(r,['WorkFromHome','WFH']);x.WFO+=number(r,['WorkFromOffice','WFO']);x.Leaves+=number(r,['ApprovedLeaves','Leaves']);var branch=locationOf(r);if(!noticeBranches[branch]){x.NoticePeriod+=number(r,['NoticePeriod']);noticeBranches[branch]=true;}});return x;}
         function productivityType(r){return String(value(r,['DailyTaskProductivity'])||'').trim().toLowerCase();}
         function addModes(x,location,domain){var ds=detailsFiltered().filter(function(r){return !isExit(r)&&(!location||locationOf(r)===location)&&(!domain||domainOf(r)===domain);});x.WFH=ds.filter(function(r){return modeOf(r)==='WFH';}).length;x.WFO=ds.filter(function(r){return modeOf(r)==='WFO';}).length;x.Total=x.WFH+x.WFO;x.Productivity=ds.filter(function(r){return productivityType(r)==='productivity';}).length;x.TaskBased=ds.filter(function(r){return productivityType(r)==='task';}).length;x.OnFloor=x.Productivity;x.Leaves=totals(ds).Leaves;return x;}
         function pct(x){ return x.Total?((x.Resigned+x.Absconding)*100/x.Total).toFixed(2)+'%':'0.00%'; }
         function monthLabel(){var v=$('#hrmrMonth').val();if(!v)return 'Current';var p=v.split('-');return new Date(+p[0],+p[1]-1,1).toLocaleString('en',{month:'long',year:'numeric'});}
-        function reportRow(label,x,totalRow){var drop=x.Resigned+x.Absconding,rate=pct(x),trend=x.Total?((drop*100/x.Total).toFixed(2)+'%'):'0.00%';return '<tr class="'+(totalRow?'hrmr-total':'')+'"><td>'+escapeHtml(totalRow?'Total / Average':monthLabel())+'</td><td>'+escapeHtml(label)+'</td><td>'+x.Total+'</td><td>'+(x.Productivity||0)+'</td><td>'+(x.TaskBased||0)+'</td><td>'+x.Leaves+'</td><td>0</td><td>'+x.WFO+'</td><td>'+x.WFH+'</td><td>'+x.Absconding+'</td><td>'+x.Resigned+'</td><td>'+drop+'</td><td>'+rate+'</td><td>0</td><td>0.00%</td><td>'+trend+'</td><td>'+(drop?'Increase':'Decrease')+'</td></tr>';}
+        function reportRow(label,x,totalRow){var drop=x.Resigned+x.Absconding,rate=pct(x),trend=x.Total?((drop*100/x.Total).toFixed(2)+'%'):'0.00%';return '<tr class="'+(totalRow?'hrmr-total':'')+'"><td>'+escapeHtml(totalRow?'Total / Average':monthLabel())+'</td><td>'+escapeHtml(label)+'</td><td>'+x.Total+'</td><td>'+(x.Productivity||0)+'</td><td>'+(x.TaskBased||0)+'</td><td>'+x.Leaves+'</td><td>'+(x.NoticePeriod||0)+'</td><td>'+x.WFO+'</td><td>'+x.WFH+'</td><td>'+x.Absconding+'</td><td>'+x.Resigned+'</td><td>'+drop+'</td><td>'+rate+'</td><td>0</td><td>0.00%</td><td>'+trend+'</td><td>'+(drop?'Increase':'Decrease')+'</td></tr>';}
         function render(){hrmrVisible=filtered();var all=addModes(totals(hrmrVisible),'','');$('#hrmrTotal').text(all.Total);$('#hrmrOnFloor').text(all.OnFloor);$('#hrmrResigned').text(all.Resigned);$('#hrmrAbsconding').text(all.Absconding);$('#hrmrWfh').text(all.WFH);$('#hrmrWfo').text(all.WFO);$('#hrmrAttrition').text(pct(all));var groups={},html='';$.each(hrmrVisible,function(_,r){var k=locationOf(r);(groups[k]=groups[k]||[]).push(r);});$.each(Object.keys(groups).sort(),function(_,k){html+=reportRow(k,addModes(totals(groups[k]),k,''),false);});if(html)html+=reportRow('',all,true);$('#hrmrBody').html(html||'<tr><td colspan="17" class="hrmr-empty">No manpower records match the selected filters.</td></tr>');$('#hrmrResultText').text(Object.keys(groups).length+' locations - '+monthLabel());renderOtherSheets();}
         function renderOtherSheets(){safeRender(renderDomainSheet,'#hrmrDomainTable');safeRender(renderTenureSheet,'#hrmrTenureBody');safeRender(renderDomainTenureSheet,'#hrmrDomainTenureTable');safeRender(renderCurrentSheet,'#hrmrCurrentBody');if($('#hrmr-view-month').hasClass('active')) loadMonthwise();}
         function safeRender(fn,target){try{fn();}catch(e){$(target).html('<tr><td class="hrmr-empty">Unable to render report: '+escapeHtml(e.message||e)+'</td></tr>');}}
@@ -162,7 +178,95 @@
         function renderCurrentSheet(){var cols=[['BranchName','Branch','Location'],['DepartmentName','Department'],['Code','EmpCode','EmployeeCode'],['FullName','EmpFullName','EmployeeName','EmpName'],['Pseudoname','EmpPseudoName','PseudoName'],['Gender'],['DesignationName','Designation'],['JoiningDate','DateOfJoining','DOJ'],['DateOfBirth','DOB'],['LastLoginDate'],['DomainName','DomainGroupName','Domain'],['Subdomain','SubDomain','SubDomainName'],['ReportingManager','ManagerName'],['DomainHeadName','DomainHead'],['LocationHeadName','LocationHead'],['EmployeeStatus','Status'],['JobType','WorkMode','WorkingMode','WorkLocation','AttendanceMode','WorkType'],['ResignationDate'],['LastWorkingDate'],['AttendancePercent','AttendancePercentage'],['ApprovedLeaves','TotalLeave','TotalLeaves'],['ExitRemark','Remark','Remarks']],body='',n=0;$.each(detailsFiltered(),function(_,r){if(isExit(r))return;n++;body+='<tr><td>'+n+'</td>';$.each(cols,function(_,c){body+='<td>'+escapeHtml(value(r,c))+'</td>';});body+='</tr>';});$('#hrmrCurrentBody').html(body||'<tr><td colspan="23" class="hrmr-empty">No current manpower records found.</td></tr>');}
         function loadMonthwise(){var v=$('#hrmrMonth').val(),p=v?v.split('-'):[],year=p[0]||new Date().getFullYear(),till=+(p[1]||new Date().getMonth()+1);$('#hrmrMonthTable').html('<div class="hrmr-empty">Loading month wise records...</div>');$.ajax({url:'HRManpowerReport.aspx/GetMonthWiseManpower',type:'POST',data:JSON.stringify({Year:String(year),TillMonth:till}),contentType:'application/json; charset=utf-8',dataType:'json'}).done(function(r){var x=JSON.parse(r.d||'{}');renderMonthSheet(x.Rows||[]);}).fail(function(x){$('#hrmrMonthTable').html('<div class="hrmr-empty">Unable to load month wise records: '+escapeHtml((x.responseJSON&&x.responseJSON.Message)||x.statusText)+'</div>');});}
         function renderMonthSheet(rows){var ls=unique(rows.map(function(r){return String(r.Location||'Unassigned');})),head='<tr><th rowspan="2" class="part-location">Month</th><th rowspan="2" class="part-location">Year</th>';$.each(ls,function(_,l){head+='<th colspan="6" class="part-active">'+escapeHtml(l)+'</th>';});head+='</tr><tr class="column-head">';$.each(ls,function(){head+='<th>Total Emp.</th><th>WFO</th><th>WFH</th><th>Total Leaves</th><th>Drop Out / Left</th><th>Attrition Rate</th>';});head+='</tr>';var months=unique(rows.map(function(r){return String(r.MonthNumber).padStart(2,'0')+'|'+r.Month+'|'+r.Year;})),body='';$.each(months,function(_,m){var p=m.split('|');body+='<tr><td>'+escapeHtml(p[1])+'</td><td>'+escapeHtml(p[2])+'</td>';$.each(ls,function(_,l){var found=rows.filter(function(r){return String(r.MonthNumber)===String(+p[0])&&String(r.Location)===l;})[0]||{},wfh=+(found.WorkFromHome||0),wfo=+(found.WorkFromOffice||0);body+='<td>'+(wfh+wfo)+'</td><td>'+wfo+'</td><td>'+wfh+'</td><td>'+(found.Leaves||0)+'</td><td>'+(found.Dropout||0)+'</td><td>'+Number(found.Attrition||0).toFixed(2)+'%</td>';});body+='</tr>';});$('#hrmrMonthTable').html('<table class="table table-bordered hrmr-table"><thead>'+head+'</thead><tbody>'+(body||'<tr><td class="hrmr-empty">No month-wise records found.</td></tr>')+'</tbody></table>');}
-        function exportCsv(){ var lines=['Location,Domain,Total,On Floor,Resigned,Absconding,Attrition']; $.each(hrmrVisible,function(_,r){var x=totals([r]);lines.push([locationOf(r),domainOf(r),x.Total,x.OnFloor,x.Resigned,x.Absconding,pct(x)].map(csv).join(','));}); var b=new Blob([lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='HR_Manpower_Report.csv';a.click();URL.revokeObjectURL(a.href); }
-        function csv(v){return '"'+String(v).replace(/"/g,'""')+'"';} function escapeHtml(v){return $('<div/>').text(v).html();}
+        function exportWorkbook(){
+            if(typeof XLSX==='undefined'){alert('Excel export is unavailable because the workbook library could not be loaded.');return;}
+            var $button=$('#hrmrExport').prop('disabled',true),$progress=$('#hrmrExportProgress'),$track=$progress.find('[role="progressbar"]');
+            function updateProgress(percent,message){$progress.prop('hidden',false);$('#hrmrExportProgressLabel').text(message);$('#hrmrExportProgressFill').css('width',percent+'%');$track.attr('aria-valuenow',percent);}
+            function finishProgress(message){updateProgress(100,message);$button.prop('disabled',false);window.setTimeout(function(){$progress.prop('hidden',true);$('#hrmrExportProgressFill').css('width','0%');$track.attr('aria-valuenow',0);},2500);}
+            var month=$('#hrmrMonth').val(),parts=month?month.split('-'):[],year=parts[0]||new Date().getFullYear(),till=+(parts[1]||new Date().getMonth()+1);
+            var domainRequest=$.ajax({url:'HRManpowerReport.aspx/GetDomainWiseManpower',type:'POST',data:'{}',contentType:'application/json; charset=utf-8',dataType:'json',cache:false});
+            var monthRequest=$.ajax({url:'HRManpowerReport.aspx/GetMonthWiseManpower',type:'POST',data:JSON.stringify({Year:String(year),TillMonth:till}),contentType:'application/json; charset=utf-8',dataType:'json'});
+            updateProgress(5,'Loading report data...');
+            $.when(domainRequest,monthRequest).done(function(domainResult,monthResult){
+                try{
+                    updateProgress(15,'Preparing report sheets...');
+                    hrmrDomainRows=JSON.parse(domainResult[0].d||'{}').Rows||[];
+                    renderDomainSheet();
+                    renderTenureSheet();renderDomainTenureSheet();renderCurrentSheet();
+                    renderMonthSheet(JSON.parse(monthResult[0].d||'{}').Rows||[]);
+                    var workbook=XLSX.utils.book_new();
+                    var sheets=[
+                        ['Location Wise','#hrmr-view-location table'],
+                        ['Domain Wise','#hrmrDomainTable table'],
+                        ['Employee Tenure','#hrmr-view-tenure table'],
+                        ['Domain Employee Tenure','#hrmrDomainTenureTable table'],
+                        ['Month Wise Manpower','#hrmrMonthTable table'],
+                        ['Current Manpower','#hrmr-view-current table']
+                    ];
+                    var index=0;
+                    function exportNextSheet(){
+                        if(index>=sheets.length){
+                            updateProgress(96,'Downloading workbook...');
+                            XLSX.writeFile(workbook,'HR_Manpower_Report.xlsx');
+                            finishProgress('Workbook downloaded successfully.');
+                            return;
+                        }
+                        var item=sheets[index],current=index+1,percent=15+Math.round(index/sheets.length*80);
+                        updateProgress(percent,'Exporting sheet: '+item[0]+' ('+current+' of '+sheets.length+')');
+                        window.setTimeout(function(){
+                            try{
+                                var table=document.querySelector(item[1]);
+                                if(!table) throw new Error(item[0]+' table was not found.');
+                                var sheet=XLSX.utils.table_to_sheet(table,{raw:true});
+                                formatExportSheet(sheet,item[0]==='Current Manpower'?1:2);
+                                XLSX.utils.book_append_sheet(workbook,sheet,item[0]);
+                                index++;
+                                window.setTimeout(exportNextSheet,30);
+                            }catch(e){alert('Unable to export the manpower workbook: '+(e.message||e));finishProgress('Export failed.');}
+                        },60);
+                    }
+                    exportNextSheet();
+                }catch(e){alert('Unable to prepare the manpower workbook: '+(e.message||e));finishProgress('Export failed.');}
+            }).fail(function(){alert('Unable to load all manpower reports for export. Please try again.');finishProgress('Unable to load report data.');});
+        }
+        function formatExportSheet(sheet,headerRows){
+            var range=XLSX.utils.decode_range(sheet['!ref']);
+            var merges=sheet['!merges']||[];
+            sheet['!merges']=merges.filter(function(merge){
+                if(merge.s.c===merge.e.c&&merge.s.r<headerRows-1&&merge.e.r>=headerRows-1){
+                    var source=sheet[XLSX.utils.encode_cell(merge.s)];
+                    if(source) sheet[XLSX.utils.encode_cell({r:headerRows-1,c:merge.s.c})]={t:'s',v:String(source.v||'')};
+                    return false;
+                }
+                return true;
+            });
+            range=XLSX.utils.decode_range(sheet['!ref']);
+            var border={top:{style:'thin',color:{rgb:'D5DDE8'}},bottom:{style:'thin',color:{rgb:'D5DDE8'}},left:{style:'thin',color:{rgb:'D5DDE8'}},right:{style:'thin',color:{rgb:'D5DDE8'}}};
+            for(var row=range.s.r;row<=range.e.r;row++){
+                for(var col=range.s.c;col<=range.e.c;col++){
+                    var address=XLSX.utils.encode_cell({r:row,c:col}),cell=sheet[address];
+                    if(!cell) continue;
+                    if(row<headerRows){
+                        var primaryHeader=row===headerRows-1||headerRows===1;
+                        cell.s={font:{name:'Arial',bold:true,color:{rgb:'FFFFFF'},sz:10},fill:{patternType:'solid',fgColor:{rgb:primaryHeader?'1E3A8A':'0F172A'}},alignment:{vertical:'center',horizontal:'center',wrapText:true},border:border};
+                    }else{
+                        cell.s={font:{name:'Arial',color:{rgb:'1F2937'},sz:10},fill:{patternType:'solid',fgColor:{rgb:(row-headerRows)%2===0?'FFFFFF':'F2F6FC'}},alignment:{vertical:'center',wrapText:true},border:border};
+                    }
+                }
+            }
+            sheet['!autofilter']={ref:XLSX.utils.encode_range({s:{r:headerRows-1,c:range.s.c},e:{r:range.e.r,c:range.e.c}})};
+            sheet['!cols']=[];
+            for(var c=range.s.c;c<=range.e.c;c++){
+                var width=10;
+                for(var r=0;r<=range.e.r;r++){
+                    var value=sheet[XLSX.utils.encode_cell({r:r,c:c})];
+                    if(value&&value.v!==undefined) width=Math.max(width,String(value.w||value.v).length+2);
+                }
+                sheet['!cols'][c]={wch:Math.min(width,36)};
+            }
+            sheet['!rows']=[];
+            for(var h=0;h<headerRows;h++) sheet['!rows'][h]={hpt:30};
+        }
+        function escapeHtml(v){return $('<div/>').text(v).html();}
     </script>
 </asp:Content>

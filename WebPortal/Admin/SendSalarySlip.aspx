@@ -180,6 +180,7 @@
                                 <th>#</th>
                                 <th>Code</th>
                                 <th>Employee</th>
+                                <th>Email ID</th>
                              <%--   <th>Sent By</th>--%>
                                 <th>Sent Date ( IST )</th>
                             </tr>

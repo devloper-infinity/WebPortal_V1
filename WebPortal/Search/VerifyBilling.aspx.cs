@@ -1429,7 +1429,6 @@ namespace WebPortal.Search
             return dt;
         }
 
-
         public static DataTable GetOrderForEmailExcel(string ProjectNo, string BillingPeriod)
         {
             SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_GetOrderForEmailExcel");
@@ -1438,7 +1437,6 @@ namespace WebPortal.Search
             DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
             return dt;
         }
-
 
         public static DataTable GetSearchTaxOrders_AutoBilling(int ProjectID, string BillingPeriod)
         {

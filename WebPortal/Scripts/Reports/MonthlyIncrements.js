@@ -375,7 +375,7 @@ function incentry_bindeffectiveyear() {
     }
 }
 function incentry_bindnextdueyear() {
-    var start = new Date().getFullYear() + 2;
+    var start = new Date().getFullYear() + 3;
 
     var select = document.getElementById("incentry_nextincyear");
     let options = select.getElementsByTagName('option');

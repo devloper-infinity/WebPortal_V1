@@ -96,6 +96,7 @@
             columns: [
                 { data: 'serial' }, { data: 'code' },
                 { data: 'name', width: '180px', createdCell: function (cell, value) { $(cell).attr('title', value || ''); } },
+                { data: 'emailID', width: '220px', createdCell: function (cell, value) { $(cell).attr('title', value || ''); } },
                 { data: 'sentDate' }
             ],
             language: { emptyTable: 'No salary slips recorded as sent for the selected period.' }

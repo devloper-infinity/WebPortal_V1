@@ -198,12 +198,11 @@ BEGIN
  SELECT @DateColumn=ColName FROM dbo.usf_GetColumnNameForReport_NonDD(@ProjectID,'Dispatched Date');
  IF NULLIF(@DateColumn,'')IS NULL SELECT @DateColumn=ColName FROM dbo.usf_GetColumnNameForReport_NonDD(@ProjectID,'Dispatch Date');
  IF NULLIF(@DateColumn,'')IS NULL BEGIN SELECT CAST(0 AS bit)Success,@ProjectName ProjectName,@ExpectedCount ExpectedCount,0 ActualCount,0 UpdatedCount,'Dispatch date mapping not found.'Reason;RETURN;END;
- IF @ProjectName='694-010'
- BEGIN
-  SELECT @FinalStatusColumn=ColName FROM dbo.usf_GetColumnNameForReport_NonDD(@ProjectID,'Final Status');
-  IF NULLIF(@FinalStatusColumn,'')IS NULL BEGIN SELECT CAST(0 AS bit)Success,@ProjectName ProjectName,@ExpectedCount ExpectedCount,0 ActualCount,0 UpdatedCount,'Final Status mapping not found.'Reason;RETURN;END;
+ SELECT @FinalStatusColumn=ColName FROM dbo.usf_GetColumnNameForReport_NonDD(@ProjectID,'Final Status');
+ IF NULLIF(@FinalStatusColumn,'')IS NULL SELECT @FinalStatusColumn=ColName FROM dbo.usf_GetColumnNameForReport_NonDD(@ProjectID,'Status');
+ IF NULLIF(@FinalStatusColumn,'')IS NULL SELECT @FinalStatusColumn=ColName FROM dbo.usf_GetColumnNameForReport_NonDD(@ProjectID,'Order Status');
+ IF NULLIF(@FinalStatusColumn,'')IS NOT NULL
   SET @StatusFilter=N' AND LOWER(LTRIM(RTRIM(CONVERT(nvarchar(max),T.'+QUOTENAME(@FinalStatusColumn)+N'))))<>''hold'' AND LOWER(LTRIM(RTRIM(CONVERT(nvarchar(max),T.'+QUOTENAME(@FinalStatusColumn)+N')))) NOT LIKE ''on hold%''';
- END;
  SET @BillingPeriod=REPLACE(CONVERT(nvarchar(11),@From,106),' ','-')+' ~ '+REPLACE(CONVERT(nvarchar(11),@To,106),' ','-');
  BEGIN TRANSACTION;
  SET @Sql=N'SELECT @Actual=COUNT(1) FROM Commitment.dbo.WBT_TrackingSheet T WITH(UPDLOCK,HOLDLOCK) WHERE T.ProjectID=@ProjectID AND NULLIF(LTRIM(RTRIM(T.BillingPeriod)),'''') IS NULL AND ISDATE(T.'+QUOTENAME(@DateColumn)+N')=1 AND CONVERT(date,T.'+QUOTENAME(@DateColumn)+N') BETWEEN @From AND @To'+@StatusFilter+CASE WHEN @ProjectID=5 THEN N' AND ISNULL(T.[Temp32],'''')<>''''' ELSE N'' END+N';';

@@ -61,13 +61,25 @@ namespace WebPortal.Admin
                         name = ReadEmployeeName(row),
                         email = Read(row, "Email", "EmailID", "EmailId", "EmailAddress")
                     }).ToList(),
-                    sent = sent.AsEnumerable().Select((row, index) => new
+                    sent = sent.AsEnumerable().Select((row, index) =>
                     {
-                        serial = index + 1,
-                        code = Read(row, "Code", "EmployeeCode", "EmpCode"),
-                        name = ReadEmployeeName(row),
-                        sentBy = Read(row, "SentBy", "SendBy", "Sent By", "SentByName", "UserName"),
-                        sentDate = Read(row, "ISTTime")
+                        string code = Read(row, "Code", "EmployeeCode", "EmpCode");
+                        string email = Read(row, "EmailID", "Email", "EmailAddress");
+                        if (!IsValidEmail(email))
+                        {
+                            DataRow employee = pendingRows.FirstOrDefault(candidate =>
+                                String.Equals(Read(candidate, "Code", "EmployeeCode", "EmpCode"), code, StringComparison.OrdinalIgnoreCase));
+                            email = Read(employee, "EmailID", "Email", "EmailId", "EmailAddress");
+                        }
+                        return new
+                        {
+                            serial = index + 1,
+                            code = code,
+                            name = ReadEmployeeName(row),
+                            emailID = email,
+                            sentBy = Read(row, "SentBy", "SendBy", "Sent By", "SentByName", "UserName"),
+                            sentDate = Read(row, "ISTTime")
+                        };
                     }).ToList()
                 };
             }

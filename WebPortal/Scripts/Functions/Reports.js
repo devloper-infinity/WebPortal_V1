@@ -135,9 +135,7 @@ function attrition_Submit() {
     var month = document.getElementById("attrition_from").value;
     var year = document.getElementById("attrition_to").value;
     var ddldomain = document.getElementById("attrition_domain");
-    var domain = ddldomain.options[ddldomain.selectedIndex].value;
-    if (domain == "")
-        domain = 0;
+    var domain = parseInt(ddldomain.value, 10) || 0;
     if (month == "") {
         alert("Please select from date");
         return false;
@@ -146,11 +144,49 @@ function attrition_Submit() {
         alert("Please select to date");
         return false;
     }
+    if (new Date(month + "T00:00:00").getDate() !== 26 || new Date(year + "T00:00:00").getDate() !== 25) {
+        alert("Select a salary cycle from the 26th through the 25th.");
+        return false;
+    }
     $('#load1').show();
     attrition_html = '';
     AttritionDetails(month, year, domain);
 
     return false;
+}
+
+function attritionRequestData(month, year, domain) {
+    return JSON.stringify({ Month: month, Year: year, DomainID: parseInt(domain, 10) || 0 });
+}
+
+function attritionAjaxError(error) {
+    $('#load1').hide();
+    var message = error && error.responseJSON && error.responseJSON.Message;
+    if (!message && error && error.responseText) {
+        try {
+            var response = JSON.parse(error.responseText);
+            message = response.Message || (response.d && response.d.Message);
+        } catch (ignore) { }
+    }
+    alert(message || "The attrition report could not be loaded. Please check the selected dates and try again.");
+}
+
+function attritionSummaryColumns(dataArray, tableSelector) {
+    var columns = [];
+    var firstRow = dataArray && dataArray.length ? dataArray[0] : null;
+
+    if (firstRow) {
+        $.each(firstRow, function (key) {
+            columns.push({ data: key, title: key });
+        });
+        return columns;
+    }
+
+    $(tableSelector + ' thead th').each(function () {
+        var title = $.trim($(this).text());
+        columns.push({ data: null, title: title, defaultContent: '' });
+    });
+    return columns;
 }
 
 function bindexcludedemployees() {
@@ -173,7 +209,7 @@ function bindexcludedemployees() {
     $.ajax({
         url: "AttritionReport.aspx/GetAllExcludedEmployees",
         type: "POST",
-        data: "{Month:'" + month + "', Year:'" + year + "', DomainID:" + domain + "}",
+        data: attritionRequestData(month, year, domain),
         dataType: "json",
         contentType: "application/json; charset=utf-8",
         success: function (data) {
@@ -230,8 +266,7 @@ function bindexcludedemployees() {
             });
         },
         error: function (error) {
-            alert('error; ' + eval(error));
-            alert('error; ' + error.responseText);
+            attritionAjaxError(error);
         }
     });
 }
@@ -325,12 +360,12 @@ function AttritionDetails(month, year, domain) {
     $.ajax({
         url: "AttritionReport.aspx/GetAttritionReport",
         type: "POST",
-        data: "{Month:'" + month + "', Year:'" + year + "', DomainID:" + domain + "}",
+        data: attritionRequestData(month, year, domain),
         dataType: "json",
         contentType: "application/json; charset=utf-8",
 
         success: function (data) {
-            var dataArray = JSON.parse(data.d);// 
+            var dataArray = JSON.parse(data.d || '[]');
 
             $.each(dataArray, function (index, value) {
                 attrition_html += '<tr>';
@@ -340,7 +375,7 @@ function AttritionDetails(month, year, domain) {
                 attrition_html += '<td style="text-wrap: nowrap;">' + blankForNull(value.Code) + '</td>';
                 attrition_html += '<td style="text-wrap: nowrap; text-align:left;">' + blankForNull(value.Name) + '</td>';
                 attrition_html += '<td style="text-wrap: nowrap;">' + blankForNull(value.Pseudoname) + '</td>';
-                attrition_html += '<td style="text-wrap: nowrap;">' + blankForNull(value.JoiningDate) + '</td>';
+                attrition_html += '<td style="text-wrap: nowrap;">' + formatDotNetDate(value.JoiningDate) + '</td>';
                 attrition_html += '<td style="text-wrap: nowrap;">' + blankForNull(value.Branch) + '</td>';
                 attrition_html += '<td style="text-wrap: nowrap;">' + blankForNull(value.Domain) + '</td>';
                 attrition_html += '<td style="text-wrap: nowrap;">' + blankForNull(value.Subdomain) + '</td>';
@@ -396,8 +431,7 @@ function AttritionDetails(month, year, domain) {
         },
 
         error: function (error) {
-            alert('error; ' + eval(error));
-            alert('error; ' + error.responseText);
+            attritionAjaxError(error);
         }
     });
 }
@@ -408,18 +442,12 @@ function AttritionMonth(month, year, domain) {
     $.ajax({
         url: "AttritionReport.aspx/GetAttritionSummary_Month",
         type: "POST",
-        data: "{Month:'" + month + "', Year:'" + year + "', DomainID:" + domain + "}",
+        data: attritionRequestData(month, year, domain),
         dataType: "json",
         contentType: "application/json; charset=utf-8",
         success: function (data) {
-            var dataArray = JSON.parse(data.d);//
-
-            $.each(dataArray[0], function (key, value) {
-                var my_item = {};
-                my_item.data = key;
-                my_item.title = key;
-                columns.push(my_item);
-            });
+            var dataArray = JSON.parse(data.d || '[]');
+            columns = attritionSummaryColumns(dataArray, '#attrition_monthsummary');
 
             $('#attrition_monthsummary').DataTable({
                 dom: 't',
@@ -451,10 +479,7 @@ function AttritionMonth(month, year, domain) {
                 },
             });
         },
-        error: function (error) {
-            alert('error; ' + eval(error));
-            alert('error; ' + error.responseText);
-        }
+        error: attritionAjaxError
     });
 }
 
@@ -463,18 +488,13 @@ function AttritionLocation(month, year, domain) {
     $.ajax({
         url: "AttritionReport.aspx/GetAttritionSummary_Location",
         type: "POST",
-        data: "{Month:'" + month + "', Year:'" + year + "', DomainID:" + domain + "}",
+        data: attritionRequestData(month, year, domain),
         dataType: "json",
         contentType: "application/json; charset=utf-8",
 
         success: function (data) {
-            var dataArray = JSON.parse(data.d);//
-            $.each(dataArray[0], function (key, value) {
-                var my_item = {};
-                my_item.data = key;
-                my_item.title = key;
-                columns.push(my_item);
-            });
+            var dataArray = JSON.parse(data.d || '[]');
+            columns = attritionSummaryColumns(dataArray, '#attrition_locationsummary');
             $('#attrition_locationsummary').DataTable({
                 dom: 't',
                 scrollX: true,
@@ -503,10 +523,7 @@ function AttritionLocation(month, year, domain) {
             });
         },
 
-        error: function (error) {
-            alert('error; ' + eval(error));
-            alert('error; ' + error.responseText);
-        }
+        error: attritionAjaxError
     });
 }
 
@@ -515,18 +532,13 @@ function AttritionDomain(month, year, domain) {
     $.ajax({
         url: "AttritionReport.aspx/GetAttritionSummary_Domain",
         type: "POST",
-        data: "{Month:'" + month + "', Year:'" + year + "', DomainID:" + domain + "}",
+        data: attritionRequestData(month, year, domain),
         dataType: "json",
         contentType: "application/json; charset=utf-8",
 
         success: function (data) {
-            var dataArray = JSON.parse(data.d);//
-            $.each(dataArray[0], function (key, value) {
-                var my_item = {};
-                my_item.data = key;
-                my_item.title = key;
-                columns.push(my_item);
-            });
+            var dataArray = JSON.parse(data.d || '[]');
+            columns = attritionSummaryColumns(dataArray, '#attrition_domainsummary');
             $('#attrition_domainsummary').DataTable({
                 dom: 't',
                 scrollX: true,
@@ -555,10 +567,7 @@ function AttritionDomain(month, year, domain) {
             });
         },
 
-        error: function (error) {
-            alert('error; ' + eval(error));
-            alert('error; ' + error.responseText);
-        }
+        error: attritionAjaxError
     });
 }
 
@@ -567,17 +576,12 @@ function AttritionCategory(month, year, domain) {
     $.ajax({
         url: "AttritionReport.aspx/GetAttritionSummary_Category",
         type: "POST",
-        data: "{Month:'" + month + "', Year:'" + year + "', DomainID:" + domain + "}",
+        data: attritionRequestData(month, year, domain),
         dataType: "json",
         contentType: "application/json; charset=utf-8",
         success: function (data) {
-            var dataArray = JSON.parse(data.d);//
-            $.each(dataArray[0], function (key, value) {
-                var my_item = {};
-                my_item.data = key;
-                my_item.title = key;
-                columns.push(my_item);
-            });
+            var dataArray = JSON.parse(data.d || '[]');
+            columns = attritionSummaryColumns(dataArray, '#attrition_categorysummary');
             $('#attrition_categorysummary').DataTable({
                 dom: 't',
                 scrollX: true,
@@ -605,10 +609,7 @@ function AttritionCategory(month, year, domain) {
                 },
             });
         },
-        error: function (error) {
-            alert('error; ' + eval(error));
-            alert('error; ' + error.responseText);
-        }
+        error: attritionAjaxError
     });
 }
 
@@ -617,17 +618,12 @@ function AttritionDomainHead(month, year, domain) {
     $.ajax({
         url: "AttritionReport.aspx/GetAttritionSummary_DomainHead",
         type: "POST",
-        data: "{Month:'" + month + "', Year:'" + year + "', DomainID:" + domain + "}",
+        data: attritionRequestData(month, year, domain),
         dataType: "json",
         contentType: "application/json; charset=utf-8",
         success: function (data) {
-            var dataArray = JSON.parse(data.d);//
-            $.each(dataArray[0], function (key, value) {
-                var my_item = {};
-                my_item.data = key;
-                my_item.title = key;
-                columns.push(my_item);
-            });
+            var dataArray = JSON.parse(data.d || '[]');
+            columns = attritionSummaryColumns(dataArray, '#attrition_domainheadsummary');
             $('#attrition_domainheadsummary').DataTable({
                 dom: 't',
                 scrollX: true,
@@ -655,10 +651,7 @@ function AttritionDomainHead(month, year, domain) {
                 },
             });
         },
-        error: function (error) {
-            alert('error; ' + eval(error));
-            alert('error; ' + error.responseText);
-        }
+        error: attritionAjaxError
     });
 }
 
@@ -667,17 +660,12 @@ function AttritionLocationHead(month, year, domain) {
     $.ajax({
         url: "AttritionReport.aspx/GetAttritionSummary_LocationHead",
         type: "POST",
-        data: "{Month:'" + month + "', Year:'" + year + "', DomainID:" + domain + "}",
+        data: attritionRequestData(month, year, domain),
         dataType: "json",
         contentType: "application/json; charset=utf-8",
         success: function (data) {
-            var dataArray = JSON.parse(data.d);//
-            $.each(dataArray[0], function (key, value) {
-                var my_item = {};
-                my_item.data = key;
-                my_item.title = key;
-                columns.push(my_item);
-            });
+            var dataArray = JSON.parse(data.d || '[]');
+            columns = attritionSummaryColumns(dataArray, '#attrition_locationheadsummary');
             $('#attrition_locationheadsummary').DataTable({
                 dom: 't',
                 scrollX: true,
@@ -705,10 +693,7 @@ function AttritionLocationHead(month, year, domain) {
                 },
             });
         },
-        error: function (error) {
-            alert('error; ' + eval(error));
-            alert('error; ' + error.responseText);
-        }
+        error: attritionAjaxError
     });
 }
 

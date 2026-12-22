@@ -923,13 +923,14 @@
                     </table>
                 </div>
             </div>
+
             <div class="order-section">
                 <h2 class="section-title"><i class="fas fa-comment-alt"></i>Verification Remark</h2>
                 <div class="remark-actions-grid">
                     <div class="order-field">
                         <textarea id="VerifyOrdres_Remark" name="VerifyOrdres_Remark" class="form-control" textmode="MultiLine" rows="3"></textarea>
                     </div>
-                    <div class="verify-action-group" style="display:none;">
+                    <div class="verify-action-group"> <%--style="display:none;"--%>
                         <button type="button" id="VerifyOrdres_btnVerify" class="btn btn-primary" onclick="return VerifyOrdres_Verify();"><i class="fas fa-check-circle"></i>Verify</button>
                         <button type="button" id="VerifyOrdres_btnSendToAccount" class="btn btn-primary" onclick="return VerifyOrdres_SendToAccount();"><i class="fas fa-paper-plane"></i>Send To Accounts</button>
                     </div>
@@ -937,8 +938,6 @@
             </div>
 
             <div class="order-section">
-
-
                 <div class="verify-card">
                     <div class="verify-card-header">
                         <span><i class="fas fa-table"></i>Billable Orders (Dispatch + Cancel + Previous)</span>

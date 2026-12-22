@@ -28,7 +28,7 @@ namespace WebPortal
         }
 
         protected void Application_BeginRequest(object sender, EventArgs e)
-        {
+         {
             string IPAddr = Context.Request.ServerVariables["REMOTE_ADDR"];
 
             if (IPAddr == null || IPAddr.Length == 0)

@@ -43,6 +43,10 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="Accounts\CreditCardExpences.aspx" />
+    <Content Include="Admin\ManpowerAnalysis.aspx" />
+    <Content Include="Admin\ProjectTrackingFieldConfiguration.aspx" />
+    <Content Include="Admin\ProjectTrackingReport.aspx" />
     <Content Include="Authorization.config" />
     <Content Include="Scripts\AuthorizationClient.js" />
     <Reference Include="AjaxControlToolkit, Version=4.5.7.1213, Culture=neutral, PublicKeyToken=28f01b0e84b6d53e, processorArchitecture=MSIL">
@@ -401,9 +405,17 @@
     <Content Include="Admin\HRInvoice.aspx" />
     <Content Include="Admin\HRReport.aspx" />
     <Content Include="Admin\HRReportNew.aspx" />
+    <Content Include="Scripts\Functions\HRManpower.js" />
     <Content Include="Scripts\Functions\HRReportNew.js" />
     <Content Include="Admin\HRReportInput.aspx" />
     <Content Include="Admin\CreditCardReconiliation.aspx" />
+    <Content Include="Admin\CreditCardReconcillation2.aspx" />
+    <None Include="DatabaseScripts\CreditCardReconcillation2_001_EffectiveDates.sql" />
+    <None Include="DatabaseScripts\CreditCardReconcillation2_003_InvoiceAmounts.sql" />
+    <None Include="DatabaseScripts\CreditCardReconcillation2_002_ProductEffectiveTo.sql" />
+    <Content Include="Scripts\Functions\CreditCardReconcillation2.js" />
+    <Content Include="Scripts\Functions\CreditCardReconciliationDetails.js" />
+    <Content Include="Scripts\Functions\CreditCardReconciliationStatement.js" />
     <Content Include="Admin\ImportCCStatement.aspx" />
     <Content Include="Admin\ImportFeedback.aspx" />
     <Content Include="Admin\ImportSecuritizationLoans.aspx" />
@@ -416,6 +428,8 @@
     <Content Include="Admin\IncrementProposalReport_Step1.aspx" />
     <Content Include="Admin\EmployeeEvaluationReport.aspx" />
     <Content Include="Admin\InfinityFeedback.aspx" />
+    <Content Include="Admin\UserFeedback.aspx" />
+    <Content Include="Admin\UserFeedbackStatus.aspx" />
     <Content Include="Admin\InfinityFeedbackOnshore.aspx" />
     <Content Include="Admin\ITCostReport.aspx" />
     <Content Include="Admin\LoanDetails.aspx" />
@@ -2892,10 +2906,6 @@
     <Content Include="plugins\uplot\uPlot.iife.js" />
     <Content Include="plugins\uplot\uPlot.iife.min.js" />
     <Content Include="plugins\uplot\uPlot.min.css" />
-    <Content Include="Production\ProjectTrackingFieldConfiguration.aspx" />
-    <Content Include="Production\ProjectTrackingReport.aspx" />
-    <Content Include="Production\ProjectTrackingSheet.aspx" />
-    <Content Include="Production\TrackingSheetConfiguration.aspx" />
     <Content Include="Reports\ServicingConsolidatedReport.aspx" />
     <Content Include="Reports\CreditConsolidatedReport.aspx" />
     <Content Include="ResetPassword.aspx" />
@@ -2965,6 +2975,8 @@
     <Content Include="Scripts\Functions\HRReports.js" />
     <Content Include="Scripts\Functions\ImportCC.js" />
     <Content Include="Scripts\Functions\InfinityFeedback.js" />
+    <Content Include="Scripts\Functions\UserFeedback.js" />
+    <Content Include="Scripts\Functions\UserFeedbackStatus.js" />
     <Content Include="Scripts\Functions\ITCostReport.js" />
     <Content Include="Scripts\Functions\KYC.js" />
     <Content Include="Scripts\Functions\Leaves.js" />
@@ -3186,6 +3198,13 @@
     <Compile Include="Accounts\CompareReportDueSalary.aspx.designer.cs">
       <DependentUpon>CompareReportDueSalary.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Accounts\CreditCardExpences.aspx.cs">
+      <DependentUpon>CreditCardExpences.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Accounts\CreditCardExpences.aspx.designer.cs">
+      <DependentUpon>CreditCardExpences.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Accounts\CreditCardMaster.aspx.cs">
       <DependentUpon>CreditCardMaster.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -3271,6 +3290,13 @@
     <Compile Include="Admin\HRQuestionPaper.aspx.designer.cs">
       <DependentUpon>HRQuestionPaper.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Admin\ManpowerAnalysis.aspx.cs">
+      <DependentUpon>ManpowerAnalysis.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\ManpowerAnalysis.aspx.designer.cs">
+      <DependentUpon>ManpowerAnalysis.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Admin\OtherTask.Report.cs">
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
@@ -3309,6 +3335,20 @@
     <Compile Include="Admin\PettyCashSettlement.aspx.cs">
       <DependentUpon>PettyCashSettlement.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\ProjectTrackingFieldConfiguration.aspx.cs">
+      <DependentUpon>ProjectTrackingFieldConfiguration.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\ProjectTrackingFieldConfiguration.aspx.designer.cs">
+      <DependentUpon>ProjectTrackingFieldConfiguration.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Admin\ProjectTrackingReport.aspx.cs">
+      <DependentUpon>ProjectTrackingReport.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\ProjectTrackingReport.aspx.designer.cs">
+      <DependentUpon>ProjectTrackingReport.aspx</DependentUpon>
     </Compile>
     <Compile Include="Admin\TeamMeetingPageBase.cs">
       <SubType>ASPXCodeBehind</SubType>
@@ -4725,6 +4765,13 @@
     <Compile Include="Admin\HRReportInput.aspx.designer.cs">
       <DependentUpon>HRReportInput.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Admin\CreditCardReconcillation2.aspx.cs">
+      <DependentUpon>CreditCardReconcillation2.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\CreditCardReconcillation2.aspx.designer.cs">
+      <DependentUpon>CreditCardReconcillation2.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Admin\CreditCardReconiliation.aspx.cs">
       <DependentUpon>CreditCardReconiliation.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -4812,6 +4859,20 @@
     <Compile Include="Admin\InfinityFeedback.aspx.cs">
       <DependentUpon>InfinityFeedback.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\UserFeedback.aspx.cs">
+      <DependentUpon>UserFeedback.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\UserFeedback.aspx.designer.cs">
+      <DependentUpon>UserFeedback.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Admin\UserFeedbackStatus.aspx.cs">
+      <DependentUpon>UserFeedbackStatus.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\UserFeedbackStatus.aspx.designer.cs">
+      <DependentUpon>UserFeedbackStatus.aspx</DependentUpon>
     </Compile>
     <Compile Include="Admin\InfinityFeedbackOnshore.aspx.cs">
       <DependentUpon>InfinityFeedbackOnshore.aspx</DependentUpon>
@@ -5725,41 +5786,6 @@
     <Compile Include="MenuService.aspx.designer.cs">
       <DependentUpon>MenuService.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Production\Production.Master.cs">
-      <DependentUpon>Production.Master</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="Production\Production.Master.designer.cs">
-      <DependentUpon>Production.Master</DependentUpon>
-    </Compile>
-    <Compile Include="Production\ProjectTrackingFieldConfiguration.aspx.cs">
-      <DependentUpon>ProjectTrackingFieldConfiguration.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="Production\ProjectTrackingFieldConfiguration.aspx.designer.cs">
-      <DependentUpon>ProjectTrackingFieldConfiguration.aspx</DependentUpon>
-    </Compile>
-    <Compile Include="Production\ProjectTrackingReport.aspx.cs">
-      <DependentUpon>ProjectTrackingReport.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="Production\ProjectTrackingReport.aspx.designer.cs">
-      <DependentUpon>ProjectTrackingReport.aspx</DependentUpon>
-    </Compile>
-    <Compile Include="Production\ProjectTrackingSheet.aspx.cs">
-      <DependentUpon>ProjectTrackingSheet.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="Production\ProjectTrackingSheet.aspx.designer.cs">
-      <DependentUpon>ProjectTrackingSheet.aspx</DependentUpon>
-    </Compile>
-    <Compile Include="Production\TrackingSheetConfiguration.aspx.cs">
-      <DependentUpon>TrackingSheetConfiguration.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="Production\TrackingSheetConfiguration.aspx.designer.cs">
-      <DependentUpon>TrackingSheetConfiguration.aspx</DependentUpon>
-    </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Reports\ServicingConsolidatedReport.aspx.cs">
       <DependentUpon>ServicingConsolidatedReport.aspx</DependentUpon>
@@ -6437,6 +6463,7 @@
     <Content Include="ReportTemplates\Feedback_Performance_Template.xlsx" />
     <Content Include="Helpdesk\IHMSPage.Master" />
     <Content Include="Helpdesk\README.md" />
+    <Content Include="Accounts\CCExpences.xlsx" />
     <None Include="packages.config" />
     <Content Include="plugins\bootstrap-colorpicker\css\bootstrap-colorpicker.css.map" />
     <Content Include="plugins\bootstrap-colorpicker\css\bootstrap-colorpicker.min.css.map" />
@@ -6590,7 +6617,6 @@
     <Content Include="Reports\Report.Master" />
     <Content Include="User\User.Master" />
     <Content Include="Templates\StatementFormat.xlsx" />
-    <Content Include="Production\Production.Master" />
     <Content Include="TrackingSheet\OLTracking.css" />
     <Content Include="TrackingSheet\OLTracking.js" />
     <Content Include="US\USAdmin.Master" />
@@ -6624,6 +6650,7 @@
     <Folder Include="InvoiceDocs\" />
     <Folder Include="OtherBillingDocuments\" />
     <Folder Include="OtherTaskDocuments\" />
+    <Folder Include="Production\" />
     <Folder Include="ReportDocument\" />
     <Folder Include="SalarySlip\" />
     <Folder Include="SearchDocuments\" />

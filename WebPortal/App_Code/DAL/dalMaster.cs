@@ -3280,6 +3280,29 @@ namespace WebPortal.App_Code.DAL
             return GetAllInvoiceHeaders(Month, Year, string.Empty);
         }
 
+
+        public DataTable GetAllInvoiceHeaders()
+        {
+            return GetAllInvoiceHeaders();
+        }
+
+        public DataTable GetAllReconcileInvoice(string Month, string Year)
+        {
+            SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_GetAllReconcileInvoice");
+            SQLHelper.AddParamToSQLCmd(cmd, "@Month", System.Data.SqlDbType.NVarChar, 50, System.Data.ParameterDirection.Input, Month);
+            SQLHelper.AddParamToSQLCmd(cmd, "@Year", System.Data.SqlDbType.NVarChar, 50, System.Data.ParameterDirection.Input, Year);
+            DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
+            return dt;
+        }
+
+        public DataTable GetAllProducts()
+        {
+            SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_GetAllProducts");
+            DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
+            return dt;
+        }
+
+
         public DataTable GetAllInvoiceHeaders(string Month, string Year, string Domain)
         {
             SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_GetAllCCInvoiceHeaders");
@@ -3534,6 +3557,31 @@ VALUES(@HeaderID,@OriginalFileName,@StoredFileName,@StoredPath,GETDATE(),@Upload
 
         public int InsertCCInvoiceMonthlyData(Hashtable htParam)
         {
+            using (SqlCommand cmd = CreateCCInvoiceMonthlyCommand(htParam))
+            {
+                SQLHelper.ExecuteNonQueryCmd(cmd);
+                return Convert.ToInt32(cmd.Parameters["@ReturnValue"].Value);
+            }
+        }
+
+        internal int InsertCCInvoiceMonthlyData(Hashtable htParam, SqlTransaction transaction)
+        {
+            using (SqlCommand cmd = CreateCCInvoiceMonthlyCommand(htParam))
+            {
+                cmd.Connection = transaction.Connection;
+                cmd.Transaction = transaction;
+                foreach (SqlParameter parameter in cmd.Parameters)
+                {
+                    if (parameter.Direction == ParameterDirection.Input)
+                        parameter.Value = htParam[parameter.ParameterName.Substring(1)] ?? DBNull.Value;
+                }
+                cmd.ExecuteNonQuery();
+                return Convert.ToInt32(cmd.Parameters["@ReturnValue"].Value);
+            }
+        }
+
+        private static SqlCommand CreateCCInvoiceMonthlyCommand(Hashtable htParam)
+        {
             SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_InsertInvoiceMonthlyData");
             SQLHelper.AddParamToSQLCmd(cmd, "@HeaderID", System.Data.SqlDbType.Int, 0, System.Data.ParameterDirection.Input, htParam["HeaderID"]);
             SQLHelper.AddParamToSQLCmd(cmd, "@Month", System.Data.SqlDbType.NVarChar, 100, System.Data.ParameterDirection.Input, htParam["Month"]);
@@ -3548,9 +3596,7 @@ VALUES(@HeaderID,@OriginalFileName,@StoredFileName,@StoredPath,GETDATE(),@Upload
             SQLHelper.AddParamToSQLCmd(cmd, "@BillingDate", System.Data.SqlDbType.Date, 100, System.Data.ParameterDirection.Input, htParam["BillingDate"]);
             SQLHelper.AddParamToSQLCmd(cmd, "@AddedBy", System.Data.SqlDbType.Int, 0, System.Data.ParameterDirection.Input, htParam["AddedBy"]);
             SQLHelper.AddParamToSQLCmd(cmd, "@ReturnValue", System.Data.SqlDbType.BigInt, 0, System.Data.ParameterDirection.ReturnValue, null);
-            SQLHelper.ExecuteNonQueryCmd(cmd);
-            int ReturnValue = Convert.ToInt32(cmd.Parameters["@ReturnValue"].Value);
-            return ReturnValue;
+            return cmd;
         }
 
         public DataTable GetCanopyData(string FromDate, string ToDate)
@@ -3595,6 +3641,73 @@ VALUES(@HeaderID,@OriginalFileName,@StoredFileName,@StoredPath,GETDATE(),@Upload
 
         public int InsertCCInvoiceHeaders(Hashtable htParam)
         {
+            return InsertCCInvoiceHeaders(htParam, null);
+        }
+
+        internal int SaveReconciliationProduct(Hashtable values, bool createHeader, DateTime? effectiveTo)
+        {
+            using (var db = new SqlConnection(SQLHelper.ConnectionString))
+            {
+                db.Open();
+                using (var transaction = db.BeginTransaction(IsolationLevel.Serializable))
+                {
+                    ValidateReconciliationProduct(transaction, values, createHeader);
+                    int id = InsertCCInvoiceHeaders(values, transaction);
+                    if (id <= 0) return id;
+
+                    const string sql = @"UPDATE dbo.CCInvoiceHeaders SET EffectiveDateTo=@EndDate, SubHeader1=@SubHeader
+WHERE HeaderID=@ID AND LTRIM(RTRIM(SubHeader))=@Header
+AND LTRIM(RTRIM(DomainName))=@Domain AND LTRIM(RTRIM(Product))=@Product;";
+
+                    // Verify the legacy procedure returned the ID of the intended product.
+                    using (var cmd = new SqlCommand(sql, db, transaction))
+                    {
+                        AddReconciliationProductKey(cmd, values);
+                        cmd.Parameters.Add("@ID", SqlDbType.Int).Value = id;
+                        cmd.Parameters.Add("@EndDate", SqlDbType.Date).Value = effectiveTo.HasValue ? (object)effectiveTo.Value : DBNull.Value;
+                        cmd.Parameters.Add("@SubHeader", SqlDbType.NVarChar, 500).Value = values["SubHeader1"] ?? DBNull.Value;
+                        if (cmd.ExecuteNonQuery() != 1)
+                            throw new InvalidOperationException("The new product could not be verified.");
+                    }
+                    transaction.Commit();
+                    return id;
+                }
+            }
+        }
+
+        private static void ValidateReconciliationProduct(SqlTransaction transaction, Hashtable values, bool createHeader)
+        {
+            const string sql = @"SELECT COUNT_BIG(*),
+    COUNT_BIG(CASE WHEN LTRIM(RTRIM(DomainName))=@Domain AND LTRIM(RTRIM(Product))=@Product THEN 1 END)
+FROM dbo.CCInvoiceHeaders WITH (UPDLOCK, HOLDLOCK)
+WHERE LTRIM(RTRIM(SubHeader))=@Header;";
+            using (var cmd = new SqlCommand(sql, transaction.Connection, transaction))
+            {
+                AddReconciliationProductKey(cmd, values);
+                using (var reader = cmd.ExecuteReader())
+                {
+                    if (!reader.Read())
+                        throw new InvalidOperationException("Unable to validate the product key.");
+                    bool headerExists = reader.GetInt64(0) > 0;
+                    if (createHeader && headerExists)
+                        throw new ArgumentException("This Header already exists. Select it from the dropdown.");
+                    if (!createHeader && !headerExists)
+                        throw new ArgumentException("Select an existing Header or choose ADD New.");
+                    if (reader.GetInt64(1) > 0)
+                        throw new ArgumentException("This product already exists for the selected Header and Domain.");
+                }
+            }
+        }
+
+        private static void AddReconciliationProductKey(SqlCommand cmd, Hashtable values)
+        {
+            cmd.Parameters.Add("@Header", SqlDbType.NVarChar, 255).Value = values["Header"];
+            cmd.Parameters.Add("@Domain", SqlDbType.NVarChar, 255).Value = values["Domain"];
+            cmd.Parameters.Add("@Product", SqlDbType.NVarChar, 255).Value = values["Product"];
+        }
+
+        private int InsertCCInvoiceHeaders(Hashtable htParam, SqlTransaction transaction)
+        {
             SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_InsertCCInvoiceHeaders");
             SQLHelper.AddParamToSQLCmd(cmd, "@Header", System.Data.SqlDbType.NVarChar, 500, System.Data.ParameterDirection.Input, htParam["Header"]);
             SQLHelper.AddParamToSQLCmd(cmd, "@Domain", System.Data.SqlDbType.NVarChar, 500, System.Data.ParameterDirection.Input, htParam["Domain"]);
@@ -3609,6 +3722,19 @@ VALUES(@HeaderID,@OriginalFileName,@StoredFileName,@StoredPath,GETDATE(),@Upload
             SQLHelper.AddParamToSQLCmd(cmd, "@ContractualUsage", System.Data.SqlDbType.NVarChar, 50, System.Data.ParameterDirection.Input, htParam["ContractualUsage"]);
             SQLHelper.AddParamToSQLCmd(cmd, "@AddedBy", System.Data.SqlDbType.BigInt, 0, System.Data.ParameterDirection.Input, htParam["AddedBy"]);
             SQLHelper.AddParamToSQLCmd(cmd, "@ReturnValue", System.Data.SqlDbType.BigInt, 0, System.Data.ParameterDirection.ReturnValue, null);
+            if (transaction != null)
+            {
+                using (cmd)
+                {
+                    cmd.Connection = transaction.Connection;
+                    cmd.Transaction = transaction;
+                    foreach (SqlParameter parameter in cmd.Parameters)
+                        if (parameter.Direction == ParameterDirection.Input)
+                            parameter.Value = htParam[parameter.ParameterName.Substring(1)] ?? DBNull.Value;
+                    cmd.ExecuteNonQuery();
+                    return Convert.ToInt32(cmd.Parameters["@ReturnValue"].Value);
+                }
+            }
             SQLHelper.ExecuteNonQueryCmd(cmd);
             int ReturnValue = Convert.ToInt32(cmd.Parameters["@ReturnValue"].Value);
             return ReturnValue;
@@ -4812,6 +4938,20 @@ VALUES(@HeaderID,@OriginalFileName,@StoredFileName,@StoredPath,GETDATE(),@Upload
             return dt;
         }
 
+
+
+        public DataTable GetAllFeedbackByDateRange_ByUser(string FromDate, string ToDate, string SubDomain, string PseudoName)
+        {
+            SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_GetAllFeedbackByDateRange_ByUser");
+            SQLHelper.AddParamToSQLCmd(cmd, "@FromDate", System.Data.SqlDbType.NVarChar, 15, System.Data.ParameterDirection.Input, FromDate);
+            SQLHelper.AddParamToSQLCmd(cmd, "@SubDomain", System.Data.SqlDbType.NVarChar, 100, System.Data.ParameterDirection.Input, SubDomain);
+            SQLHelper.AddParamToSQLCmd(cmd, "@ToDate", System.Data.SqlDbType.NVarChar, 15, System.Data.ParameterDirection.Input, ToDate);
+            SQLHelper.AddParamToSQLCmd(cmd, "@UWName", System.Data.SqlDbType.NVarChar, 300, System.Data.ParameterDirection.Input, PseudoName);
+            DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
+            return dt;
+        }
+
+
         public DataTable GetCreditAndServicingFeedbackHistory(int FeedbackID, string SubDomain)
         {
             SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_GetCreditAndServicingFeedbackHistory");
@@ -4885,6 +5025,41 @@ VALUES(@HeaderID,@OriginalFileName,@StoredFileName,@StoredPath,GETDATE(),@Upload
             return ReturnValue; //-1=Exist, 0=Fail, >0=Success
         }
 
+        public int UpdateImportedFeedback_UserFeedbackStatus(Hashtable values)
+        {
+            SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "dbo.usp_UpdateImportedFeedback_UserFeedbackStatus");
+            try
+            {
+                SQLHelper.AddParamToSQLCmd(cmd, "@FeedbackID", SqlDbType.BigInt, 0, ParameterDirection.Input, values["FeedbackID"]);
+                AddFeedbackStatusTextParam(cmd, "@FeedbackStatus", 50, values["FeedbackStatus"]);
+                AddFeedbackStatusTextParam(cmd, "@Remark", -1, values["Remark"]);
+                cmd.Parameters.Add("@UpdatedBy", SqlDbType.Int).Value = values["UpdatedBy"];
+                cmd.Parameters.Add("@ReturnValue", SqlDbType.Int).Direction = ParameterDirection.ReturnValue;
+                using (var connection = new SqlConnection(SQLHelper.ConnectionString))
+                {
+                    cmd.Connection = connection;
+                    connection.Open();
+                    cmd.ExecuteNonQuery();
+                }
+
+                return Convert.ToInt32(cmd.Parameters["@ReturnValue"].Value);
+            }
+            finally
+            {
+                cmd.Dispose();
+            }
+        }
+
+        private static void AddFeedbackStatusTextParam(SqlCommand cmd, string name, int size, object value)
+        {
+            SqlParameter parameter = new SqlParameter(name, SqlDbType.NVarChar);
+            if (size != 0)
+                parameter.Size = size;
+            parameter.Direction = ParameterDirection.Input;
+            parameter.Value = value ?? DBNull.Value;
+            cmd.Parameters.Add(parameter);
+        }
+
         public int InsertInfinityImportedFeedback_NewERP(Hashtable htParam)
         {
             SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_InsertInfinityImportedFeedback_NewERP_1");
@@ -4953,6 +5128,16 @@ VALUES(@HeaderID,@OriginalFileName,@StoredFileName,@StoredPath,GETDATE(),@Upload
             SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_ITCostReportYearly");
             SQLHelper.AddParamToSQLCmd(cmd, "@FromDate", System.Data.SqlDbType.NVarChar, 50, System.Data.ParameterDirection.Input, FromDate);
             SQLHelper.AddParamToSQLCmd(cmd, "@ToDate", System.Data.SqlDbType.NVarChar, 50, System.Data.ParameterDirection.Input, ToDate);
+            DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
+            return dt;
+        }
+
+
+        public DataTable GetDataForHRManpower(DateTime noticeFromDate, DateTime noticeToDate)
+        {
+            SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_GetDataForHRManpower");
+            SQLHelper.AddParamToSQLCmd(cmd, "@FromDate", System.Data.SqlDbType.Date, 0, System.Data.ParameterDirection.Input, noticeFromDate);
+            SQLHelper.AddParamToSQLCmd(cmd, "@ToDate", System.Data.SqlDbType.Date, 0, System.Data.ParameterDirection.Input, noticeToDate);
             DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
             return dt;
         }

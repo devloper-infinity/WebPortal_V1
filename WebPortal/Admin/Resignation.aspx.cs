@@ -61,6 +61,8 @@ namespace WebPortal.Admin
             {
             }
             BindStep2Grid();
+
+           // DeleteUserEmail_PendingEmails();
         }
 
         public void ShowTabsByRights()
@@ -1426,6 +1428,153 @@ namespace WebPortal.Admin
                         body.Append("<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:13px 16px;background-color:#edf4fb;border-bottom:1px solid #dfe6ef;text-align:left;font-size:14px;line-height:20px;font-weight:bold;color:#174a7e;\" colspan=\"2\"><b> :: Step 3 :: </b></td></tr>");
                         string PM = new bllMaster().GetCodeFromEmployeeId(int.Parse(HttpContext.Current.User.Identity.Name.ToString()));
                         body.Append("<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Remark:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\">" + PM + " :: " + DateTime.Now.ToString("dd-MMM-yyyy hh:mm tt") + " :: " + Convert.ToString(Remark) + " </td></tr> ");
+
+                        body.Append("</table>");
+                        footer.Append(GetProfessionalResignationEmailFooter());
+
+                        string Pass = new bllMaster().GetPassword("ackdata");
+
+                        MailMessage mail = new MailMessage();
+                        mail.From = new MailAddress("ack@infinity-data.com", "HRMS", System.Text.Encoding.UTF8);
+                        mail.To.Add(ToAddress);
+                        mail.CC.Add(ToCC);
+                        mail.Bcc.Add(ToBCC);
+                        mail.Subject = "Step 3:- User " + Convert.ToString(dt.Rows[0]["Code"]) + " has been dropped out.";
+                        mail.Body = head.ToString() + body.ToString() + footer.ToString();
+                        mail.IsBodyHtml = true;
+
+                        mail.Priority = System.Net.Mail.MailPriority.High;
+                        SmtpClient client = new SmtpClient();
+                        client.UseDefaultCredentials = false;
+                        client.Credentials = new System.Net.NetworkCredential("ack@infinity-data.com", Pass);
+                        client.Host = "smtp.office365.com";  //Gmail works on Server Secured Layer
+                        client.Port = 587;
+                        client.EnableSsl = true;
+                        ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+
+                        try
+                        {
+                            client.Send(mail);
+                            return 1;
+                        }
+                        catch { return 0; }
+                    }
+                }
+            }
+            return ReturnValue;
+        }
+
+        public static int DeleteUserEmail_PendingEmails()
+        {
+            int ReturnValue = 1;
+            int ResignationId = 0;
+            string Remark = "";// "TYO :: 06-Dec-2026 11:57 PM :: Due to health issue she was unable to continue. (Exit formalities completed)";
+            
+            DataTable dtResigned = new bllMaster().GetResignationDetails(ResignationId);
+
+            StringBuilder head = new StringBuilder();
+            StringBuilder body = new StringBuilder();
+            StringBuilder footer = new StringBuilder();
+
+            string EmailType = string.Empty;
+            string ToAddress = string.Empty;
+            string ToCC = string.Empty;
+            string ToBCC = string.Empty;
+
+            if (int.Parse(HttpContext.Current.User.Identity.Name.ToString()) == 255)
+                EmailType = "Droup Out Employee - Solapur";
+            else
+                EmailType = "Droup Out Employee";
+
+            DataTable dtInit = new bllLogin().GetUserInformation(int.Parse(HttpContext.Current.User.Identity.Name.ToString()));
+            if (dtInit != null)
+            {
+                DataTable dt = new bllLogin().GetUserInformation(Convert.ToInt32(dtResigned.Rows[0]["EmployeeID"]));
+                if (dt != null)
+                {
+                    if (dt.Rows.Count > 0)
+                    {
+
+                        // DataTable dtEmail = new bllLogin().GetUserPmDomainLocationEmailInfo(Convert.ToInt32(dtResigned.Rows[0]["EmployeeID"]), EmailType);
+                        DataTable dtEmail = new bllLogin().GetUserPmDomainLocationEmailInfo(Convert.ToInt32(dtResigned.Rows[0]["EmployeeID"]), "Resignation");
+                        //ToAddress = "b.shubhangi@infinity-data.com";
+                        //ToCC = "n.nilkanth@infinity-data.com"; 
+                        //ToBCC = "b.shubhangi@infinity-data.com";
+
+                        ToAddress =  Convert.ToString(dtEmail.Rows[0]["ToResg_Step2"]);
+                        ToCC =  Convert.ToString(dtEmail.Rows[0]["CCResg_Step2"]);
+                        ToBCC =  Convert.ToString(dtEmail.Rows[0]["BCC"]);
+
+                        string locationHead = Convert.ToString(dtEmail.Rows[0]["LocationHeadName"]);
+                        string domainHead = Convert.ToString(dtEmail.Rows[0]["DomainHeadName"]);
+                        if (locationHead == "")
+                            locationHead = domainHead;
+
+                        int NoOfDays_1 = 0;
+                        string ResignationStatus = "";
+                        if (Convert.ToString(dtResigned.Rows[0]["Status"]) == "Accept")
+                        {
+                            ResignationStatus = "Approved";
+                        }
+                        else
+                        {
+                            ResignationStatus = "Rejected";
+                        }
+
+                        head.Append(GetProfessionalResignationEmailHead());
+                        body.Append(GetProfessionalResignationEmailHeader() +
+                            "<tr><td style=\"font-family:Arial,Helvetica,sans-serif;text-align:left; font-size:12px;\" colspan=\"2\"><b>Dear Sir/Madam,<br />Employee " + Convert.ToString(dt.Rows[0]["FullName"]) + " has been dropped out.<br /><br /></b></td></tr>" +
+                            "<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:13px 16px;background-color:#edf4fb;border-bottom:1px solid #dfe6ef;text-align:left;font-size:14px;line-height:20px;font-weight:bold;color:#174a7e;\" colspan=\"2\"><b>Employee Basic Details</b></td></tr>" +
+                            "<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Name:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\">" + Convert.ToString(dt.Rows[0]["Code"]) + " : " + Convert.ToString(dt.Rows[0]["FullName"]) + "</td></tr>" +
+                            "<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Working Branch:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\">" + Convert.ToString(dt.Rows[0]["WorkingBranchName"]) + "</td></tr>" +
+                            "<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Joining Date:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\">" + Convert.ToString(dt.Rows[0]["JoiningDate"]) + "</td></tr>" +
+                            "<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Job Type:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\">" + Convert.ToString(dt.Rows[0]["JobType"]) + " </td></tr>" +
+                            "<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Domain:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\">" + Convert.ToString(dt.Rows[0]["DomainName"]) + "</td></tr>" +
+                            "<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Department:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\">" + Convert.ToString(dt.Rows[0]["DepartmentName"]) + "</td></tr>" +
+                            "<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Designation:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\">" + Convert.ToString(dt.Rows[0]["DesignationName"]) + "</td></tr>" +
+                            "<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Reporting Manager:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\">" + Convert.ToString(dt.Rows[0]["ReportingManager"]) + "</td></tr>" +
+                                       "<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;background-color:#f8fafc;border-bottom:1px solid #e6ebf1;font-size:13px;font-weight:bold;color:#52637a;\">Domain Head</td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;color:#25324b;\">" + domainHead + "</td></tr>" +
+                            "<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;background-color:#f8fafc;border-bottom:1px solid #e6ebf1;font-size:13px;font-weight:bold;color:#52637a;\">Location Head</td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;color:#25324b;\">" + locationHead + "</td></tr>" +
+
+                            "<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:13px 16px;background-color:#edf4fb;border-bottom:1px solid #dfe6ef;text-align:left;font-size:14px;line-height:20px;font-weight:bold;color:#174a7e;\" colspan=\"2\"><b>Resignation Details</b></td></tr>" +
+                            "<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:13px 16px;background-color:#edf4fb;border-bottom:1px solid #dfe6ef;text-align:left;font-size:14px;line-height:20px;font-weight:bold;color:#174a7e;\" colspan=\"2\"><b> :: Step 1 :: </b></td></tr>" +
+                            "<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Resignation Type:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\">" + Convert.ToString(Convert.ToString(dtResigned.Rows[0]["ResignationType"])) + "</td></tr>");
+                        if (Convert.ToString(dtResigned.Rows[0]["ResignationType"]) == "Termination")
+                        {
+                            string NoOfDays1 = (Convert.ToDateTime(dt.Rows[0]["LastLoginDate"]) - Convert.ToDateTime(dt.Rows[0]["LastLoginDate"])).TotalDays.ToString();
+                            NoOfDays_1 = Convert.ToInt32(NoOfDays1) + 1;
+                            body.Append("<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Notice Period:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>From:</b> " + Convert.ToString(dt.Rows[0]["LastLoginDate"]) + " <b>To:</b> " + Convert.ToString(dt.Rows[0]["LastLoginDate"]) + " :: <b>No of Days:</b> " + Convert.ToString(0) + "</td></tr>");
+                            body.Append("<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Reason to terminate:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\">" + Convert.ToString(dtResigned.Rows[0]["Reasontoterminate"]) + " </td></tr> ");
+                            body.Append("<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Step 1 Remark:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\">" + Convert.ToString(dtResigned.Rows[0]["Remark"]) + " </td></tr> ");
+                        }
+                        else if (Convert.ToString(dtResigned.Rows[0]["ResignationType"]) == "Absconding")
+                        {
+                            string NoOfDays1 = (Convert.ToDateTime(dt.Rows[0]["LastLoginDate"]) - Convert.ToDateTime(dt.Rows[0]["LastLoginDate"])).TotalDays.ToString();
+                            NoOfDays_1 = Convert.ToInt32(NoOfDays1) + 1;
+                            body.Append("<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Notice Period:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>From:</b> " + Convert.ToString(dt.Rows[0]["LastLoginDate"]) + " <b>To:</b> " + Convert.ToString(dt.Rows[0]["LastLoginDate"]) + " :: <b>No of Days:</b> " + Convert.ToString(0) + "</td></tr>");
+                            body.Append("<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Step 1 Remark:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\">" + Convert.ToString(dtResigned.Rows[0]["Remark"]) + " </td></tr> ");
+                        }
+                        else
+                        {
+                            string NoOfDays1 = (Convert.ToDateTime(dtResigned.Rows[0]["LastWorkingDate"]) - Convert.ToDateTime(dtResigned.Rows[0]["ResignationDate"])).TotalDays.ToString();
+                            NoOfDays_1 = Convert.ToInt32(NoOfDays1) + 1;
+                            body.Append("<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Notice Period:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>From:</b> " + Convert.ToString(dtResigned.Rows[0]["ResignationDate"]) + " <b>To:</b> " + Convert.ToString(dtResigned.Rows[0]["LastWorkingDate"]) + " :: <b>No of Days:</b> " + Convert.ToString(NoOfDays_1) + "</td></tr>");
+                            body.Append("<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Step 1 Remark:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\">" + Convert.ToString(dtResigned.Rows[0]["Remark"]) + " </td></tr> ");
+                        }
+                        body.Append("<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:13px 16px;background-color:#edf4fb;border-bottom:1px solid #dfe6ef;text-align:left;font-size:14px;line-height:20px;font-weight:bold;color:#174a7e;\" colspan=\"2\"><b> :: Step 2 :: </b></td></tr>" +
+                            "<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Resignation Status:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\">" + Convert.ToString(ResignationStatus) + " </td></tr> " +
+                            "<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Step 2 Remark:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\">" + Convert.ToString(dtResigned.Rows[0]["UnitHeadRemark"]) + " </td></tr> " +
+                        "<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Latest Login Date:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\">" + Convert.ToString(dt.Rows[0]["LastLoginDate"]) + "</td></tr>");
+                        if (Convert.ToString(dtResigned.Rows[0]["ExitFormalitiesCompleted"]) == "True")
+                        {
+                            body.Append("<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:13px 16px;background-color:#edf4fb;border-bottom:1px solid #dfe6ef;text-align:left;font-size:14px;line-height:20px;font-weight:bold;color:#174a7e;\" colspan=\"2\"><b> :: Exit Formality Details :: </b></td></tr>" +
+                            "<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Exit Formalities Completed?:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\">Yes</td></tr>" +
+                            "<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Exit Formalities Completion Remark:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\">" + Convert.ToString(dtResigned.Rows[0]["ExitFormalitiesRemark"]) + "</td></tr>");
+                        }
+
+                        body.Append("<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:13px 16px;background-color:#edf4fb;border-bottom:1px solid #dfe6ef;text-align:left;font-size:14px;line-height:20px;font-weight:bold;color:#174a7e;\" colspan=\"2\"><b> :: Step 3 :: </b></td></tr>");
+                        string PM = new bllMaster().GetCodeFromEmployeeId(int.Parse(HttpContext.Current.User.Identity.Name.ToString()));
+                        body.Append("<tr><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\"><b>Remark:</b></td><td style=\"font-family:Arial,Helvetica,sans-serif;padding:11px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;line-height:20px;color:#25324b;\">" +  Convert.ToString(Remark) + " </td></tr> ");
 
                         body.Append("</table>");
                         footer.Append(GetProfessionalResignationEmailFooter());

@@ -389,7 +389,7 @@
             }
 
                 #tblslip td {
-                    border: 1px solid black;
+                    border: none;
                 }
         }
 
@@ -399,6 +399,32 @@
             font-size: 12px;
             margin: auto;
         }
+
+        #divsal {
+            color: #111;
+            font: 12px Calibri, Arial, sans-serif;
+        }
+
+        #divsal #tblslip {
+            background: #fff;
+            border: double 4px #000 !important;
+            padding: 15px;
+        }
+
+        #divsal .table1 {
+            border-collapse: collapse;
+            font-size: 12px;
+            width: 700px;
+        }
+
+        #divsal .table1 td {
+            padding: 2px 4px;
+            vertical-align: middle;
+        }
+
+        #divsal .salary-value { text-align: right; white-space: nowrap; }
+        #divsal .salary-label { white-space: nowrap; }
+        #divsal .watermark { height: 160px; opacity: 0.12; width: 160px; }
 
         #popUpSalarySlip .modal-dialog {
             margin: 10px auto;
@@ -476,6 +502,7 @@
         #popUpSalarySlip #divsal {
             margin: 0 auto;
             min-width: 700px;
+            position: relative;
             transform-origin: top center;
             width: max-content;
         }
@@ -485,6 +512,8 @@
             border: 4px double #1f2937 !important;
             box-shadow: none;
             margin: 0 auto;
+            position: relative;
+            z-index: 1;
         }
 
         #popUpSalarySlip #imglogo {
@@ -817,6 +846,7 @@
                                             <th>#</th>
                                             <th>Code</th>
                                             <th>Employee</th>
+                                            <th>Email ID</th>
                                             <th>Sent Date ( IST )</th>
                                         </tr>
                                     </thead>
@@ -841,307 +871,308 @@
 
                 <div class="modal-body salary-slip-modal-body">
                     <div class="salary-slip-preview-frame">
-                        <div id="divsal">
-                            <table style="border: double; font-size: 12px; padding: 15px;" id="tblslip">
-                                <tr>
-                                    <td>
-                                        <table class="table1" style="width: 700px;" id="tblsal">
-                                            <tr>
-                                                <td colspan="5" style="text-align: center;">
-                                                    <img id="imglogo" src="../images/logo.png" />
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td colspan="7" style="text-align: center;">
-                                                    <span id="lblCompanyAddress"></span>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td colspan="6">
-                                                    <div align="center">
-                                                        <span id="lblCityPincode"></span>
-                                                        <span id="lblState"></span>
-                                                        <span id="lblCountry"></span>
-                                                        <span id="lblPhoneNo"></span>
-                                                        <span id="lblFax"></span>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td>
-                                                    <hr style="margin-top: 2px; border: none; border-top: 1px solid #999;">
-                                                </td>
-                                            </tr>
+                     <div id="divsal">
+                        <table style="border: double; font-size: 12px; padding: 15px;" id="tblslip">
+                            <tr>
+                                <td>
+                                    <table class="table1" style="width: 700px;" id="tblsal">
+                                        <tr>
+                                            <td colspan="5" style="text-align: center;">
+                                                <img id="imglogo" src="../images/logo.png" />
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="7" style="text-align: center;">
+                                                <span id="lblCompanyAddress"></span>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="6">
+                                                <div align="center">
+                                                    <span id="lblCityPincode"></span>
+                                                    <span id="lblState"></span>
+                                                    <span id="lblCountry"></span>
+                                                    <span id="lblPhoneNo"></span>
+                                                    <span id="lblFax"></span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                <hr style="margin-top: 2px; border: none; border-top: 1px solid #999;">
+                                            </td>
+                                        </tr>
 
-                                            <tr>
-                                                <td>
-                                                    <div align="center" style="margin-top: -7px;">
-                                                        <span style="font-size: 18px; font-weight: bold;">Salary Slip</span>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td>
-                                                    <hr style="margin-top: 2px; border: none; border-top: 1px solid #999;">
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td>
-                                                    <div align="center" style="margin-top: -5px;">
-                                                        <span id="lblSalarymonth">Salary for the month</span>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td>
-                                                    <hr style="margin-top: 2px; border: none; border-top: 1px solid #999;">
-                                                </td>
-                                            </tr>
-                                        </table>
+                                        <tr>
+                                            <td>
+                                                <div align="center" style="margin-top: -7px;">
+                                                    <span style="font-size: 18px; font-weight: bold;">Salary Slip</span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                <hr style="margin-top: 2px; border: none; border-top: 1px solid #999;">
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                <div align="center" style="margin-top: -5px;">
+                                                    <span id="lblSalarymonth">Salary for the month</span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                <hr style="margin-top: 2px; border: none; border-top: 1px solid #999;">
+                                            </td>
+                                        </tr>
+                                    </table>
 
-                                        <table class="table1" style="width: 700px;">
-                                            <tr>
-                                                <td>Code :</td>
-                                                <td style="width: 140px;"><span id="lblCode"></span></td>
-                                                <td rowspan="19" style="text-align: center;">
-                                                    <img id="imgWatermark" src="../images/InfinityWatermark.JPG" style="opacity: 0.06; width: 160px;" />
-                                                </td>
-                                                <td></td>
-                                                <td>Head Office :</td>
-                                                <td><span id="lblBranch"></span></td>
-                                            </tr>
-                                            <tr>
-                                                <td>Name :</td>
-                                                <td colspan="2"><span id="lblName"></span></td>
-                                                <td></td>
-                                                <td>Department :</td>
-                                                <td><span id="lbldepartment"></span></td>
-                                            </tr>
+                                    <table class="table1">
+                                        <tr>
+                                            <td>Code :</td>
+                                            <td style="width: 140px;"><span id="lblCode"></span></td>
+                                            <td rowspan="20" style="text-align: center;">
+                                                <img id="imgWatermark" class="watermark" src="../images/InfinityWatermark.JPG" alt="" />
+                                            </td>
+                                            <td></td>
+                                            <td>Head Office :</td>
+                                            <td><span id="lblBranch"></span></td>
+                                        </tr>
+                                        <tr>
+                                            <td>Name :</td>
+                                            <td colspan="2"><span id="lblName"></span></td>
+                                            <td></td>
+                                            <td>Department :</td>
+                                            <td><span id="lbldepartment"></span></td>
+                                        </tr>
 
-                                            <tr>
-                                                <td>ESIC No.:</td>
-                                                <td><span id="lblESICNo"></span></td>
-                                                <td></td>
+                                        <tr>
+                                            <td>ESIC No.:</td>
+                                            <td><span id="lblESICNo"></span></td>
+                                            <td></td>
 
-                                                <td>Designation:</td>
-                                                <td><span id="lblDesignation"></span></td>
-                                            </tr>
+                                            <td>Designation:</td>
+                                            <td><span id="lblDesignation"></span></td>
+                                        </tr>
 
-                                            <tr>
-                                                <td>PF No.:</td>
-                                                <td><span id="lblPfNo"></span></td>
-                                                <td></td>
+                                        <tr>
+                                            <td>PF No.:</td>
+                                            <td><span id="lblPfNo"></span></td>
+                                            <td></td>
 
-                                                <td>Total Days:</td>
-                                                <td><span id="lblTotalDays"></span></td>
-                                            </tr>
-                                            <tr>
-                                                <td>UAN:</td>
-                                                <td><span id="lblUAN"></span></td>
-                                                <td></td>
-                                                <td></td>
-                                                <td></td>
-                                            </tr>
-                                            <tr>
-                                                <td colspan="6">
-                                                    <hr style="margin-top: 2px; border: none; border-top: 1px solid #999;">
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td>Basic+DA:</td>
-                                                <td style="text-align: right"><span id="lblbasicDA"></span></td>
-                                                <td></td>
+                                            <td>Total Days:</td>
+                                            <td><span id="lblTotalDays"></span></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td>UAN:</td>
+                                            <td><span id="lblUAN"></span></td>
+                                            <td></td>
+                                            <td></td>
+                                            <td></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td colspan="6">
+                                                <hr style="margin-top: 2px; border: none; border-top: 1px solid #999;">
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Basic+DA:</td>
+                                            <td style="text-align: right"><span id="lblbasicDA"></span></td>
+                                            <td></td>
 
 
-                                                <td>Basic+DA:</td>
-                                                <td style="text-align: right"><span id="lblBasicDA1"></span></td>
-                                            </tr>
+                                            <td>Basic+DA:</td>
+                                            <td style="text-align: right"><span id="lblBasicDA1"></span></td>
+                                        </tr>
 
-                                            <tr>
-                                                <td>H.R.A.:</td>
-                                                <td style="text-align: right"><span id="lblHRA"></span></td>
-                                                <td></td>
+                                        <tr>
+                                            <td>H.R.A.:</td>
+                                            <td style="text-align: right"><span id="lblHRA"></span></td>
+                                            <td></td>
 
-                                                <td>H.R.A.:</td>
-                                                <td style="text-align: right"><span id="lblHRA1"></span></td>
-                                            </tr>
+                                            <td>H.R.A.:</td>
+                                            <td style="text-align: right"><span id="lblHRA1"></span></td>
+                                        </tr>
 
-                                            <tr>
-                                                <td>Other Allowance:</td>
-                                                <td style="text-align: right"><span id="lblOtherAllwnce"></span></td>
-                                                <td></td>
+                                        <tr>
+                                            <td>Other Allowance:</td>
+                                            <td style="text-align: right"><span id="lblOtherAllwnce"></span></td>
+                                            <td></td>
+                                            <td>Other Allowance:</td>
+                                            <td style="text-align: right"><span id="lblOtherAllwnce1"></span></td>
+                                        </tr>
 
-                                                <td>Other Allowance:</td>
-                                                <td style="text-align: right"><span id="lblOtherAllwnce1"></span></td>
-                                            </tr>
+                                        <tr id="mr" style="display: none;">
+                                            <td>Medical Reimbursement:</td>
+                                            <td style="text-align: right"><span id="lblMedicle"></span></td>
+                                            <td></td>
 
-                                            <tr id="mr" style="display: none;">
-                                                <td>Medical Reimbursement:</td>
-                                                <td style="text-align: right"><span id="lblMedicle"></span></td>
-                                                <td></td>
+                                            <td>Medical Reimbursement:</td>
+                                            <td style="text-align: right"><span id="lblMedicle1"></span></td>
+                                        </tr>
 
-                                                <td>Medical Reimbursement:</td>
-                                                <td style="text-align: right"><span id="lblMedicle1"></span></td>
-                                            </tr>
+                                        <tr id="tr" style="display: none;">
+                                            <td>Transport Allowance:</td>
+                                            <td style="text-align: right"><span id="lblTransportAllowance"></span></td>
+                                            <td></td>
 
-                                            <tr id="tr" style="display: none;">
-                                                <td>Transport Allowance:</td>
-                                                <td style="text-align: right"><span id="lblTransportAllowance"></span></td>
-                                                <td></td>
+                                            <td>Transport Allowance:</td>
+                                            <td style="text-align: right"><span id="lblTransportAllowance1"></span></td>
+                                        </tr>
 
-                                                <td>Transport Allowance:</td>
-                                                <td style="text-align: right"><span id="lblTransportAllowance1"></span></td>
-                                            </tr>
+                                        <tr id="ea" style="display: none;">
+                                            <td>Education Allowance:</td>
+                                            <td style="text-align: right"><span id="lblEducationAllowance"></span></td>
+                                            <td></td>
 
-                                            <tr id="ea" style="display: none;">
-                                                <td>Education Allowance:</td>
-                                                <td style="text-align: right"><span id="lblEducationAllowance"></span></td>
-                                                <td></td>
+                                            <td>Education Allowance:</td>
+                                            <td style="text-align: right"><span id="lblEducationAllowance1"></span></td>
+                                        </tr>
 
-                                                <td>Education Allowance:</td>
-                                                <td style="text-align: right"><span id="lblEducationAllowance1"></span></td>
-                                            </tr>
+                                        <tr id="ha" style="display: none;">
+                                            <td>Hostel Allowance:</td>
+                                            <td style="text-align: right"><span id="lblHostelAllowance"></span></td>
+                                            <td></td>
 
-                                            <tr id="ha" style="display: none;">
-                                                <td>Hostel Allowance:</td>
-                                                <td style="text-align: right"><span id="lblHostelAllowance"></span></td>
-                                                <td></td>
+                                            <td>Hostel Allowance:</td>
+                                            <td style="text-align: right"><span id="lblHostelAllowance1"></span></td>
+                                        </tr>
 
-                                                <td>Hostel Allowance:</td>
-                                                <td style="text-align: right"><span id="lblHostelAllowance1"></span></td>
-                                            </tr>
+                                        <tr>
+                                            <td>Attendance Bonus:</td>
+                                            <td style="text-align: right"><span id="lblAttendanceBonus"></span></td>
+                                            <td></td>
 
-                                            <tr>
-                                                <td>Attendance Bonus:</td>
-                                                <td style="text-align: right"><span id="lblAttendanceBonus"></span></td>
-                                                <td></td>
+                                            <td>Attendance Bonus:</td>
+                                            <td style="text-align: right"><span id="lblAttendanceBonus1"></span></td>
+                                        </tr>
 
-                                                <td>Attendance Bonus:</td>
-                                                <td style="text-align: right"><span id="lblAttendanceBonus1"></span></td>
-                                            </tr>
+                                        <tr>
+                                            <td>Quality Bonus:</td>
+                                            <td style="text-align: right"><span id="lblQualityBonus"></span></td>
+                                            <td></td>
 
-                                            <tr>
-                                                <td>Quality Bonus:</td>
-                                                <td style="text-align: right"><span id="lblQualityBonus"></span></td>
-                                                <td></td>
+                                            <td>Quality Bonus:</td>
+                                            <td style="text-align: right"><span id="lblQualityBonus1"></span></td>
+                                        </tr>
 
-                                                <td>Quality Bonus:</td>
-                                                <td style="text-align: right"><span id="lblQualityBonus1"></span></td>
-                                            </tr>
+                                        <tr>
+                                            <td style="font-weight: bold">
+                                                <hr style="margin-top: 2px;">
+                                                Salary:<hr style="margin-top: 2px;">
+                                            </td>
 
-                                            <tr>
-                                                <td style="font-weight: bold">
-                                                    <hr style="margin-top: 2px;">
-                                                    Salary:<hr style="margin-top: 2px;">
-                                                </td>
+                                            <td style="text-align: right">
+                                                <hr style="margin-top: 2px;">
+                                                <span id="lblSalary"></span>
+                                                <hr style="margin-top: 2px;">
+                                            </td>
+                                            <td></td>
 
-                                                <td style="text-align: right">
-                                                    <hr style="margin-top: 2px;">
-                                                    <span id="lblSalary"></span>
-                                                    <hr style="margin-top: 2px;">
-                                                </td>
-                                                <td></td>
+                                            <td style="font-weight: bold; width: 130px;">
+                                                <hr style="margin-top: 2px;">
+                                                Total Due Salary:<hr style="margin-top: 2px;">
+                                            </td>
 
-                                                <td style="font-weight: bold; width: 130px;">
-                                                    <hr style="margin-top: 2px;">
-                                                    Total Due Salary:<hr style="margin-top: 2px;">
-                                                </td>
+                                            <td style="text-align: right">
+                                                <hr style="margin-top: 2px;">
+                                                <span id="lblTotalDueSalary"></span>
+                                                <hr style="margin-top: 2px;">
+                                            </td>
+                                        </tr>
 
-                                                <td style="text-align: right">
-                                                    <hr style="margin-top: 2px;">
-                                                    <span id="lblTotalDueSalary"></span>
-                                                    <hr style="margin-top: 2px;">
-                                                </td>
-                                            </tr>
+                                        <tr>
+                                            <td>Advances:</td>
+                                            <td style="text-align: right"><span id="lblAdvances"></span></td>
+                                            <td></td>
 
-                                            <tr>
-                                                <td>Advances:</td>
-                                                <td style="text-align: right"><span id="lblAdvances"></span></td>
-                                                <td></td>
+                                            <td>Bonus:</td>
+                                            <td style="text-align: right"><span id="lblBonus"></span></td>
+                                        </tr>
 
-                                                <td>Bonus:</td>
-                                                <td style="text-align: right"><span id="lblBonus"></span></td>
-                                            </tr>
+                                        <tr>
+                                            <td>E.S.I.:</td>
+                                            <td style="text-align: right"><span id="lblESI"></span></td>
+                                            <td></td>
 
-                                            <tr>
-                                                <td>E.S.I.:</td>
-                                                <td style="text-align: right"><span id="lblESI"></span></td>
-                                                <td></td>
+                                            <td>Spl.Incentive:</td>
+                                            <td style="text-align: right"><span id="lblIncentive"></span></td>
+                                        </tr>
 
-                                                <td>Spl.Incentive:</td>
-                                                <td style="text-align: right"><span id="lblIncentive"></span></td>
-                                            </tr>
+                                        <tr>
+                                            <td>P.F.:</td>
+                                            <td style="text-align: right"><span id="lblPF"></span></td>
+                                            <td></td>
 
-                                            <tr>
-                                                <td>P.F.:</td>
-                                                <td style="text-align: right"><span id="lblPF"></span></td>
-                                                <td></td>
+                                            <td>Allowences:</td>
+                                            <td style="text-align: right"><span id="lblAllowences"></span></td>
+                                        </tr>
 
-                                                <td>Allowences:</td>
-                                                <td style="text-align: right"><span id="lblAllowences"></span></td>
-                                            </tr>
+                                        <tr>
+                                            <td>MLWF:</td>
+                                            <td style="text-align: right"><span id="lblMLWF"></span></td>
+                                            <td></td>
 
-                                            <tr>
-                                                <td>MLWF:</td>
-                                                <td style="text-align: right"><span id="lblMLWF"></span></td>
-                                                <td></td>
+                                            <td>Salary Arrears:</td>
+                                            <td style="text-align: right"><span id="lblSalaryArrears"></span></td>
+                                        </tr>
 
-                                                <td>Salary Arrears:</td>
-                                                <td style="text-align: right"><span id="lblSalaryArrears"></span></td>
-                                            </tr>
+                                        <tr>
+                                            <td>Prof. Tax:</td>
+                                            <td style="text-align: right"><span id="lblProfTax"></span></td>
+                                            <td></td>
 
-                                            <tr>
-                                                <td>Prof. Tax:</td>
-                                                <td style="text-align: right"><span id="lblProfTax"></span></td>
-                                                <td></td>
+                                            <td>Deduction:</td>
+                                            <td style="text-align: right"><span id="lblDeduction"></span></td>
+                                        </tr>
 
-                                                <td>Deduction:</td>
-                                                <td style="text-align: right"><span id="lblDeduction"></span></td>
-                                            </tr>
+                                        <tr>
+                                            <td>Other:</td>
+                                            <td style="text-align: right"><span id="lblOther"></span></td>
+                                            <td></td>
+                                            <td></td>
+                                            <td></td>
+                                        </tr>
 
-                                            <tr>
-                                                <td>Other:</td>
-                                                <td style="text-align: right"><span id="lblOther"></span></td>
-                                                <td></td>
-                                                <td></td>
-                                                <td></td>
-                                            </tr>
+                                        <tr>
+                                            <td>T.D.S.:</td>
+                                            <td style="text-align: right"><span id="lblTDS"></span></td>
+                                            <td></td>
+                                            <td></td>
+                                            <td></td>
+                                        </tr>
 
-                                            <tr>
-                                                <td>T.D.S.:</td>
-                                                <td style="text-align: right"><span id="lblTDS"></span></td>
-                                                <td></td>
-                                                <td></td>
-                                                <td></td>
-                                            </tr>
+                                        <tr>
+                                            <td style="font-weight: bold">
+                                                <hr style="margin-top: 2px;">
+                                                Total Deduction:<hr style="margin-top: 2px;">
+                                            </td>
+                                            <td style="text-align: right">
+                                                <hr style="margin-top: 2px;">
+                                                <span id="lblTotalDeduction"></span>
+                                                <hr style="margin-top: 2px;">
+                                            </td>
+                                            <td></td>
+                                            <td style="font-weight: bold">
+                                                <hr style="margin-top: 2px;">
+                                                Net Salary:<hr style="margin-top: 2px;">
+                                            </td>
+                                            <td style="text-align: right">
+                                                <hr style="margin-top: 2px;">
+                                                <span id="lblNetSalary"></span>
+                                                <hr style="margin-top: 2px;">
+                                            </td>
+                                        </tr>
+                                    </table>
 
-                                            <tr>
-                                                <td style="font-weight: bold">
-                                                    <hr style="margin-top: 2px;">
-                                                    Total Deduction:<hr style="margin-top: 2px;">
-                                                </td>
-                                                <td style="text-align: right">
-                                                    <hr style="margin-top: 2px;">
-                                                    <span id="lblTotalDeduction"></span>
-                                                    <hr style="margin-top: 2px;">
-                                                </td>
-                                                <td></td>
-                                                <td style="font-weight: bold">
-                                                    <hr style="margin-top: 2px;">
-                                                    Net Salary:<hr style="margin-top: 2px;">
-                                                </td>
-                                                <td style="text-align: right">
-                                                    <hr style="margin-top: 2px;">
-                                                    <span id="lblNetSalary"></span>
-                                                    <hr style="margin-top: 2px;">
-                                                </td>
-                                            </tr>
-                                        </table>
-
-                                    </td>
-                                </tr>
-                            </table>
-                        </div>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
                     </div>
                 </div>
 
