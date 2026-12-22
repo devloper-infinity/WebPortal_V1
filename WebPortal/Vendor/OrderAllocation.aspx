@@ -60,25 +60,26 @@
             <div class="oa-grid">
                 <div class="field"><label>Project #</label><select id="drpProjectPM" class="erp-control"><option value="">Select</option></select></div>
                 <div class="field"><label>Process</label><select id="drpProcess" class="erp-control"><option value="">Select</option></select></div>
-                <div class="field"><label>Order Date</label><input id="txtDate" type="text" class="erp-control" readonly="readonly" placeholder="Select from summary below" /></div>
-                <div class="field"><label>Allocate To</label><select id="ddlAllocateTo" class="erp-control"><option value="Vendor">Vendor</option><option value="Searcher">Searcher</option></select></div>
+                <div class="field" style="display: none;"><label>Order Date</label><input id="txtDate" type="text" class="erp-control" readonly="readonly" placeholder="Select from summary below" /></div>
+                <div class="field" style="display: none;"><label>Allocate To</label><select id="ddlAllocateTo" class="erp-control"><option value="Vendor">Vendor</option><option value="Searcher">Searcher</option></select></div>
                 <div class="field"><label>User / Vendor Code</label><select id="ddlAllocateToPerson" class="erp-control"><option value="">Select</option></select></div>
+                  <div class="action-bar">
+      <button type="button" id="btnClear" class="erp-btn erp-btn-light"><i class="fa fa-eraser"></i>&nbsp; Clear</button>
+      <button type="button" id="btnPMAllocate" class="erp-btn erp-btn-primary"><i class="fa fa-share-square-o"></i>&nbsp; Allocate Selected</button>
+  </div>
             </div>
-            <div class="action-bar">
-                <button type="button" id="btnClear" class="erp-btn erp-btn-light"><i class="fa fa-eraser"></i>&nbsp; Clear</button>
-                <button type="button" id="btnPMAllocate" class="erp-btn erp-btn-primary"><i class="fa fa-share-square-o"></i>&nbsp; Allocate Selected</button>
-            </div>
+          
         </div>
     </div>
 
     <div class="erp-panel">
         <div class="erp-panel-title">Pending Order Summary</div>
-        <div class="table-wrap"><table id="pendingTable" class="display nowrap" style="width:100%"><thead><tr><th>Action</th><th>Sr. #</th><th>Order Date</th><th>Process Name</th><th>Product Type</th><th>Count</th></tr></thead><tbody></tbody></table></div>
+        <div class="table-wrap"><table id="pendingTable" class="display nowrap" style="width:100%"><thead><tr><th>Sr. #</th><th>Order Date</th><th>Process</th><th>Count</th></tr></thead><tbody></tbody></table></div>
     </div>
 
     <div class="erp-panel">
-        <div class="erp-panel-title">Orders Available for Allocation &nbsp; <span id="orderCount" class="count-chip">Order Count: 0</span></div>
-        <div class="table-wrap"><table id="orderTable" class="display nowrap" style="width:100%"><thead><tr><th class="check-cell"><input type="checkbox" id="chkAll" title="Select all" /></th><th>Sr. #</th><th>Order Date</th><th>Order Number</th><th>Count</th></tr></thead><tbody></tbody></table></div>
+        <div class="erp-panel-title">Orders Available for Allocation &nbsp;</div>
+        <div class="table-wrap"><table id="orderTable" class="display nowrap" style="width:100%"><thead><tr><th class="check-cell"><input type="checkbox" id="chkAll" title="Select all" /></th><th>Sr. #</th><th>Order Date</th><th>Order Number</th><th>PQA Assigned Datetime</th></tr></thead><tbody></tbody></table></div>
     </div>
 </div>
 
@@ -103,7 +104,11 @@
             loadPendingOrders();
             bindOrders([]);
         });
-        $('#drpProcess').on('change', function () { $('#txtDate').val(''); loadPendingOrders(); bindOrders([]); });
+        $('#drpProcess').on('change', function () {
+            $('#txtDate').val('');
+            loadPendingOrdersallocation();
+            bindOrders([]);
+        });
         $('#ddlAllocateTo').on('change', loadUsers);
         $('#btnPMAllocate').on('click', allocateSelected);
         $('#btnClear').on('click', clearPage);
@@ -156,20 +161,64 @@
         ajax('GetOrders', { projectId:parseInt(p.Value,10), projectName:p.Text, process:process, orderDate:date }, 'Loading orders...').done(function(r){ bindOrders(r.d || []); }).fail(showAjaxError);
     }
 
-    function allocateSelected() {
-        var selected = [];
-        $('.order-check:checked').each(function(){ var i=parseInt($(this).attr('data-index'),10); if(orderData[i]) selected.push({ OrderNo:valueOf(orderData[i],['OrderNo']), OrderDate:valueOf(orderData[i],['orderdate','OrderDate']) }); });
-        var p = selectedProject(), userText = $('#ddlAllocateToPerson option:selected').text();
-        if (!p) return showMessage('Please select Project.','error');
-        if (!$('#drpProcess').val()) return showMessage('Please select Process.','error');
-        if (!$('#txtDate').val()) return showMessage('Please select an Order Date from Pending Order Summary.','error');
-        if (!$('#ddlAllocateToPerson').val()) return showMessage('Please select Vendor/User Code.','error');
-        if (!selected.length) return showMessage('Please select at least one order.','error');
-        $('#btnPMAllocate').prop('disabled',true);
-        ajax('AllocateOrders', { request:{ ProjectId:parseInt(p.Value,10), ProjectName:p.Text, Process:$('#drpProcess').val(), VendorDisplay:userText, Orders:selected } }, 'Allocating selected orders...')
-            .done(function(r){ var x=r.d||{}; showMessage(x.Message || (x.Success?'Orders allocated successfully.':'Unable to allocate orders.'), x.Success?'success':'error'); if(x.Success){ loadOrders(); loadPendingOrders(); } })
-            .fail(showAjaxError).always(function(){ $('#btnPMAllocate').prop('disabled',false); });
+function allocateSelected() {
+    var selected = [];
+    $('#orderTable .order-check:checked').each(function () {
+        var i = parseInt($(this).attr('data-index'), 10);
+        var row = orderData[i];
+        if (row) {
+            var ordDate = valueOf(row, ['orderdate', 'OrderDate', 'Order Date']) || $('#txtDate').val();
+            selected.push({
+                OrderNo: valueOf(row, ['OrderNo', 'Order#', 'Order Number']),
+                OrderDate: ordDate,
+                PQAAssignedDatetime: valueOf(row, ['PQAAssignedDatetime', 'PQA Assigned Datetime']),
+                RowId: valueOf(row, ['RowId', 'rowid', 'Row ID'])
+            });
+        }
+    });
+
+    var p = selectedProject();
+    var userVal = $('#ddlAllocateToPerson').val();
+    var userText = $('#ddlAllocateToPerson option:selected').text();
+    var vendorCode = userText.indexOf(':') >= 0 ? userText.split(':')[0].trim() : userText.trim();
+
+    if (!p) return showMessage('Please select Project.', 'error');
+    if (!$('#drpProcess').val()) return showMessage('Please select Process.', 'error');
+    if (!userVal) return showMessage('Please select Vendor/User Code.', 'error');
+    if (!selected.length) return showMessage('Please select at least one order.', 'error');
+    if (selected.some(function (x) { return !x.OrderDate; })) {
+        return showMessage('Order Date missing for selected order.', 'error');
     }
+
+    $('#btnPMAllocate').prop('disabled', true);
+    ajax('AllocateOrders', {
+        request: {
+            ProjectId: parseInt(p.Value, 10),
+            ProjectName: p.Text,
+            Process: $('#drpProcess').val(),
+            VendorCode: vendorCode,
+            VendorDisplay: userText,
+            Orders: selected
+        }
+    }, 'Allocating selected orders...')
+        .done(function (r) {
+            var x = r.d || {};
+            showMessage(x.Message || (x.Success ? 'Orders allocated successfully.' : 'Unable to allocate orders.'), x.Success ? 'success' : 'error');
+            if (x.Success) {
+                if ($('#txtDate').val()) {
+                    loadOrders();
+                } else {
+                    var ids = selected.map(function (o) { return o.RowId; }).filter(Boolean).join(',');
+                    if (ids) loadOrdersByRowIds(ids);
+                    else bindOrders([]);
+                }
+                loadPendingOrders();
+                loadPendingOrdersallocation();
+            }
+        })
+        .fail(showAjaxError)
+        .always(function () { $('#btnPMAllocate').prop('disabled', false); });
+}
 
     function bindPending(rows) {
         pendingData = rows;
@@ -183,8 +232,9 @@
         orderData = rows; $('#chkAll').prop('checked',false); $('#orderCount').text('Order Count: '+rows.length);
         if (orderDt) orderDt.destroy();
         var body=$('#orderTable tbody').empty();
-        $.each(rows,function(i,row){ body.append('<tr><td class="check-cell"><input type="checkbox" class="order-check" data-index="'+i+'" /></td><td>'+(i+1)+'</td><td>'+esc(valueOf(row,['orderdate','OrderDate']))+'</td><td>'+esc(valueOf(row,['OrderNo']))+'</td><td>'+esc(valueOf(row,['NoOfRecords','Count']))+'</td></tr>'); });
-        orderDt=$('#orderTable').DataTable(dtOptions('52vh',2));
+        $.each(rows, function (i, row) {
+            body.append('<tr><td class="check-cell"><input type="checkbox" class="order-check" data-index="' + i + '" /></td><td>' + (i + 1) + '</td><td>' + esc(valueOf(row, ['orderdate', 'OrderDate'])) + '</td><td>' + esc(valueOf(row, ['OrderNo'])) + '</td><td>' + esc(valueOf(row, ['PQAAssignedDatetime', 'PQA Assigned Datetime'])) + '</td></tr>');
+        });        orderDt=$('#orderTable').DataTable(dtOptions('52vh',2));
     }
 
     function dtOptions(height,fixedCols){ return {destroy:true,paging:false,searching:true,ordering:true,info:false,scrollX:true,scrollY:height,scrollCollapse:true,autoWidth:false,fixedHeader:true,fixedColumns:{leftColumns:fixedCols},language:{search:'Search:',emptyTable:'No records found'}}; }
@@ -197,5 +247,103 @@
     function showMessage(m,type){ var b=$('#toastBox').removeClass('toast-success toast-error').addClass(type==='success'?'toast-success':'toast-error').html('<i class="fa '+(type==='success'?'fa-check-circle':'fa-exclamation-circle')+'"></i>&nbsp; '+esc(m)).stop(true,true).fadeIn(180); setTimeout(function(){b.fadeOut(250);},4500); }
     function showAjaxError(xhr){ var m='Unexpected error occurred.'; try{m=xhr.responseJSON.Message||xhr.responseJSON.d||m;}catch(e){} showMessage(m,'error'); }
     function clearPage(){ $('#drpProjectPM,#drpProcess,#txtDate,#ddlAllocateToPerson').val(''); bindProcesses(); bindPending([]); bindOrders([]); }
+
+
+
+
+
+function loadPendingOrdersallocation() {
+    var p = selectedProject();
+    if (!p || !$('#drpProcess').val()) {
+        bindPendingallocations([]);
+        return;
+    }
+    ajax('GetOrdersCountForAlloction', { ProjectId: parseInt(p.Value, 10) }, 'Loading pending order summary...')
+        .done(function (r) {
+            bindPendingallocations(r.d || []);
+        })
+        .fail(showAjaxError);
+}
+
+function selectPendingallocation(index) {
+    var row = pendingData[index];
+    if (!row) return;
+    $('#txtDate').val(valueOf(row, ['Date', 'date', 'Orderdate', 'OrderDate']));
+    loadOrders();
+}
+
+
+
+
+function loadOrdersByRowIds(rowIds) {
+    var p = selectedProject();
+    if (!p || !rowIds) {
+        bindOrders([]);
+        return;
+    }
+
+    ajax('GetOrdersByRowIds', { projectId: parseInt(p.Value, 10), rowIds: String(rowIds) }, 'Loading orders...')
+        .done(function (r) {
+            var rows = (r.d || []).map(function (item) {
+                var orderNo = valueOf(item, ['Order#', 'OrderNo', 'Order Number']);
+                var orderDate = valueOf(item, ['Order Date', 'Orderdate', 'orderdate']);
+                var PQAAssignedDatetime = valueOf(item, ['PQA Assigned Datetime', 'PQAAssignedDatetime']);
+                return {
+                    RowId: valueOf(item, ['RowId', 'rowid']),
+                    OrderNo: orderNo,
+                    orderdate: orderDate,
+                    PQAAssignedDatetime: PQAAssignedDatetime
+                };
+            });
+
+            bindOrders(rows);
+            scrollToOrderTable();
+        })
+        .fail(showAjaxError);
+}
+
+function bindPendingallocations(rows) {
+    pendingData = rows;
+    if (pendingDt) pendingDt.destroy();
+    var body = $('#pendingTable tbody').empty();
+
+    $.each(rows, function (i, row) {
+        var dt = valueOf(row, ['Date', 'date', 'Orderdate', 'Order Date']);
+        var proc = valueOf(row, ['Process', 'process', 'ProcessName']);
+        var cnt = valueOf(row, ['Count', 'count', 'NoOfRecords']);
+        var rowIds = valueOf(row, ['RowId', 'RowIds', 'rowid']);
+
+        var countHtml = rowIds
+            ? '<a href="javascript:void(0);" class="count-link" data-rowids="' + esc(rowIds) + '" style="font-weight:700;color:#2f80ed;text-decoration:underline;">' + esc(cnt) + '</a>'
+            : esc(cnt);
+
+        body.append(
+            '<tr>' +
+            '<td>' + (i + 1) + '</td>' +
+            '<td>' + esc(dt) + '</td>' +
+            '<td>' + esc(proc) + '</td>' +
+            '<td>' + countHtml + '</td>' +
+            '</tr>'
+        );
+    });
+
+    pendingDt = $('#pendingTable').DataTable(dtOptions('45vh', 1));
+
+    $('#pendingTable').off('click', '.count-link').on('click', '.count-link', function () {
+        var ids = $(this).attr('data-rowids');
+        loadOrdersByRowIds(ids);
+    });
+}
+
+
+function scrollToOrderTable() {
+    var target = $('#orderTable').closest('.erp-panel');
+    var el = target.length ? target : $('#orderTable');
+    if (!el.length) return;
+
+    $('html, body').stop(true).animate({
+        scrollTop: Math.max(0, el.offset().top - 20)
+    }, 450);
+}
 </script>
 </asp:Content>

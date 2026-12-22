@@ -72,7 +72,8 @@ namespace WebPortal.Vendor
             public string FileName { get; set; }
             public string ContentType { get; set; }
             public string FileBase64 { get; set; }
-
+            public string SavedRelativePath { get; set; }
+            public string SavedFullPath { get; set; }
             public static ApiResult Ok(string message) { return new ApiResult { Success = true, Message = message }; }
             public static ApiResult Fail(string message) { return new ApiResult { Success = false, Message = message }; }
         }
@@ -166,7 +167,22 @@ namespace WebPortal.Vendor
                 string folder = HttpContext.Current.Server.MapPath("~/Vendor/VM/" + DateTime.Now.ToString("dd-MMM-yyyy") + "/" + SafeName(request.OrderNo) + "/");
                 Directory.CreateDirectory(folder);
                 File.WriteAllBytes(Path.Combine(folder, safeFileName), file);
+                string orderNoClean = SanitizeFolderSegment(request.OrderNo, "UnknownOrder");
+                string processFolder = "PQA";
+                string folderDate = FormatFolderDate(request.OrderDate);
+                string extension = Path.GetExtension(request.FileName);
+                string safeFileNames = orderNoClean + extension;
 
+                string baseDocumentsPath = @"C:\Users\ytu\source\repos\Trackingsheet_NonDD\TrackingsheetNonDD\ProjectDocuments\Commitment";
+              
+                string targetFolderPath = Path.Combine( baseDocumentsPath,folderDate,orderNoClean,processFolder);
+
+                Directory.CreateDirectory(targetFolderPath);
+
+                string fullPhysicalPath = Path.Combine(targetFolderPath, safeFileNames);
+                File.WriteAllBytes(fullPhysicalPath, file);
+
+                string savedRelativePath = Path.Combine("ProjectDocuments","Commitment",folderDate,orderNoClean, processFolder,safeFileNames);
                 bllVendors tracking = new bllVendors();
                 Hashtable status = new Hashtable();
                 status["OrderID"] = request.OrderNo;
@@ -181,13 +197,15 @@ namespace WebPortal.Vendor
                 Hashtable fileUpdate = new Hashtable();
                 fileUpdate["OrderID"] = request.OrderNo;
                 fileUpdate["CompleteFile"] = file;
-                if (tracking.UpdateTaskStatusAbstractorFile(fileUpdate, file.Length) <= 0)
+                fileUpdate["savedRelativePath"] = savedRelativePath;
+
+                if (tracking.UpdateTaskStatusAbstractorFile(fileUpdate, file.Length, savedRelativePath, addedBy) <= 0)
                     return ApiResult.Fail("Unable to save the completed file.");
 
-                int completeResult = request.ProjectNumber == "736-002"
-                    ? CompleteAllocateOrderToVendorInTrackingSheet(request.ProjectNumber, request.OrderNo, request.OrderDate, addedBy, request.Process)
-                    : tracking.CompleteAllocateOrderToVendorInTrackingSheet(request.ProjectNumber, request.OrderNo, request.OrderDate, addedBy);
-                if (completeResult <= 0) return ApiResult.Fail("Unable to complete the order in the tracking sheet.");
+                //int completeResult = request.ProjectNumber == "736-002"
+                //    ? CompleteAllocateOrderToVendorInTrackingSheet(request.ProjectNumber, request.OrderNo, request.OrderDate, addedBy, request.Process)
+                //    : tracking.CompleteAllocateOrderToVendorInTrackingSheet(request.ProjectNumber, request.OrderNo, request.OrderDate, addedBy);
+                //if (completeResult <= 0) return ApiResult.Fail("Unable to complete the order in the tracking sheet.");
 
                 Hashtable attachment = new Hashtable();
                 attachment["ProjectNumber"] = request.ProjectNumber;
@@ -207,7 +225,31 @@ namespace WebPortal.Vendor
             }
             catch (Exception ex) { return ApiResult.Fail("Unable to complete the order. " + ex.Message); }
         }
+        private static string FormatFolderDate(string orderDate)
+        {
+            if (!string.IsNullOrWhiteSpace(orderDate) &&
+                DateTime.TryParseExact(
+                    orderDate.Trim(),
+                    new[] { "d-MMM-yyyy", "dd-MMM-yyyy", "yyyy-MM-dd", "dd/MM/yyyy", "MM/dd/yyyy" },
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None,
+                    out DateTime parsed))
+            {
+                return parsed.ToString("yyyy-MM-dd");
+            }
 
+            return DateTime.Now.ToString("yyyy-MM-dd");
+        }
+
+        private static string SanitizeFolderSegment(string value, string fallback)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return fallback;
+            string cleaned = value.Trim();
+            foreach (char c in Path.GetInvalidFileNameChars())
+                cleaned = cleaned.Replace(c, '_');
+            cleaned = Path.GetFileName(cleaned);
+            return string.IsNullOrWhiteSpace(cleaned) ? fallback : cleaned;
+        }
         [WebMethod]
         [ScriptMethod(ResponseFormat = ResponseFormat.Json)]
         public static ApiResult ChangeOrderStatus(ChangeStatusRequest request)
@@ -282,6 +324,117 @@ namespace WebPortal.Vendor
         {
             foreach (char c in Path.GetInvalidFileNameChars()) value = value.Replace(c, '_');
             return value;
+        }
+
+        [WebMethod]
+        [ScriptMethod(ResponseFormat = ResponseFormat.Json)]
+        public static ApiResult DownloadTrackingSheetFile(string orderId)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(orderId))
+                    return ApiResult.Fail("Order ID is missing.");
+
+                DataTable dt = new bllVendors().GetTrackingSheetFileForVendor(orderId);
+                if (dt == null || dt.Rows.Count == 0)
+                    return ApiResult.Fail("File record not found.");
+
+                string filePath = GetColumnValue(dt.Rows[0], "FilePath");
+                if (string.IsNullOrWhiteSpace(filePath))
+                    return ApiResult.Fail("File path is empty.");
+
+                byte[] bytes;
+                string fileName;
+                string trimmedPath = filePath.Trim();
+
+                if (Uri.TryCreate(trimmedPath, UriKind.Absolute, out Uri fileUri) &&
+                    (fileUri.Scheme == Uri.UriSchemeHttp || fileUri.Scheme == Uri.UriSchemeHttps))
+                {
+                    using (var client = new System.Net.WebClient())
+                    {
+                        bytes = client.DownloadData(fileUri);
+                    }
+                    fileName = Path.GetFileName(fileUri.LocalPath);
+                }
+                else
+                {
+                    string normalizedRelative = trimmedPath.TrimStart('/', '\\').Replace("\\", "/");
+                    string osRelative = normalizedRelative.Replace("/", Path.DirectorySeparatorChar.ToString());
+                    string physicalPath = ResolveTrackingSheetFile(normalizedRelative, osRelative);
+
+                    if (string.IsNullOrWhiteSpace(physicalPath) || !File.Exists(physicalPath))
+                        return ApiResult.Fail("File not found. Path: " + filePath);
+
+                    fileName = Path.GetFileName(physicalPath);
+                    bytes = File.ReadAllBytes(physicalPath);
+                }
+
+                if (string.IsNullOrWhiteSpace(fileName))
+                    fileName = "Attachment";
+
+                return new ApiResult
+                {
+                    Success = true,
+                    Message = "File ready.",
+                    FileName = fileName,
+                    ContentType = MimeMapping.GetMimeMapping(fileName),
+                    FileBase64 = Convert.ToBase64String(bytes)
+                };
+            }
+            catch (Exception ex)
+            {
+                return ApiResult.Fail("Unable to download file. " + ex.Message);
+            }
+        }
+
+        private static string ResolveTrackingSheetFile(string normalizedRelative, string osRelative)
+        {
+            string directPath = HttpContext.Current.Server.MapPath("~/" + normalizedRelative);
+            if (File.Exists(directPath))
+                return directPath;
+
+            string appRoot = HttpContext.Current.Server.MapPath("~");
+            DirectoryInfo current = new DirectoryInfo(appRoot);
+
+            for (int i = 0; i < 6 && current != null && current.Parent != null; i++)
+            {
+                current = current.Parent;
+
+                string directAncestorCandidate = Path.Combine(current.FullName, osRelative);
+                if (File.Exists(directAncestorCandidate))
+                    return directAncestorCandidate;
+
+                string subFolderMatch = FindInSubDirectories(current, osRelative, 0, 2);
+                if (!string.IsNullOrWhiteSpace(subFolderMatch))
+                    return subFolderMatch;
+            }
+
+            return null;
+        }
+
+        private static string FindInSubDirectories(DirectoryInfo dir, string osRelative, int depth, int maxDepth)
+        {
+            if (dir == null || depth >= maxDepth)
+                return null;
+
+            try
+            {
+                foreach (DirectoryInfo subDir in dir.GetDirectories())
+                {
+                    string candidate = Path.Combine(subDir.FullName, osRelative);
+                    if (File.Exists(candidate))
+                        return candidate;
+
+                    string deeper = FindInSubDirectories(subDir, osRelative, depth + 1, maxDepth);
+                    if (!string.IsNullOrWhiteSpace(deeper))
+                        return deeper;
+                }
+            }
+            catch
+            {
+            }
+
+            return null;
         }
     }
 }

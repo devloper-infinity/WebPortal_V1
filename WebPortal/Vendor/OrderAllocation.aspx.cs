@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.Ajax.Utilities;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Data;
@@ -46,6 +47,20 @@ namespace WebPortal.Vendor
         }
 
         [WebMethod]
+        public static List<Dictionary<string, object>> GetOrdersCountForAlloction(int ProjectId)
+        {
+            if (ProjectId <= 0) return new List<Dictionary<string, object>>();
+            return ToRows(new bllVendors().GetOrdersCountForAlloction(ProjectId));
+        }
+        [WebMethod]
+        public static List<Dictionary<string, object>> GetOrdersByRowIds(int projectId, string rowIds)
+        {
+            if (projectId <= 0 || string.IsNullOrWhiteSpace(rowIds))
+                return new List<Dictionary<string, object>>();
+
+            return ToRows(new bllVendors().GetOrdersForVendorAllocation(projectId, rowIds));
+        }
+        [WebMethod]
         public static List<Dictionary<string, object>> GetOrders(int projectId, string projectName, string process, string orderDate)
         {
             if (projectId <= 0 || string.IsNullOrWhiteSpace(projectName) || string.IsNullOrWhiteSpace(process) || string.IsNullOrWhiteSpace(orderDate))
@@ -58,6 +73,62 @@ namespace WebPortal.Vendor
             return ToRows(table);
         }
 
+        //[WebMethod]
+        //public static ApiResult AllocateOrders(AllocationRequest request)
+        //{
+        //    try
+        //    {
+        //        if (request == null) return ApiResult.Fail("Allocation details are required.");
+        //        if (request.ProjectId <= 0 || string.IsNullOrWhiteSpace(request.ProjectName)) return ApiResult.Fail("Please select Project.");
+        //        if (string.IsNullOrWhiteSpace(request.Process)) return ApiResult.Fail("Please select Process.");
+        //        if (string.IsNullOrWhiteSpace(request.VendorDisplay) || request.VendorDisplay == "Select") return ApiResult.Fail("Please select Vendor/User Code.");
+        //        if (request.Orders == null || request.Orders.Count == 0) return ApiResult.Fail("Please select at least one order.");
+
+        //        int addedBy;
+        //        if (!int.TryParse(HttpContext.Current.User.Identity.Name, out addedBy)) return ApiResult.Fail("Unable to identify logged-in user.");
+
+        //        string vendorCode = ExtractVendorCode(request.VendorDisplay);
+        //        int successCount = 0;
+        //        List<string> errors = new List<string>();
+
+        //        foreach (AllocationOrder order in request.Orders)
+        //        {
+        //            if (order == null || string.IsNullOrWhiteSpace(order.OrderNo)) continue;
+        //            try
+        //            {
+        //                string originalOrderNo = order.OrderNo.Trim();
+        //                string trackingOrderNo = Regex.Replace(originalOrderNo, @"\s", "");
+        //                int result = request.ProjectId == 227
+        //                    ? InsertAllocatedOrder(request.ProjectName, trackingOrderNo, vendorCode, order.OrderDate, originalOrderNo, addedBy, request.Process)
+        //                    : new bllVendors().InsertAllocatedOrderInTrackingSheet(request.ProjectName, trackingOrderNo, vendorCode, order.OrderDate, originalOrderNo, addedBy);
+
+        //                if (result > 0)
+        //                {
+        //                    successCount++;
+        //                    CopyInputFile(request.ProjectName, originalOrderNo, order.OrderDate, trackingOrderNo, addedBy);
+        //                }
+        //                else errors.Add(originalOrderNo + ": allocation failed.");
+        //            }
+        //            catch (Exception ex)
+        //            {
+        //                errors.Add(order.OrderNo + ": " + ex.Message);
+        //            }
+        //        }
+
+        //        if (successCount == 0)
+        //            return ApiResult.Fail(errors.Count > 0 ? string.Join(" ", errors.ToArray()) : "Unable to allocate selected orders.");
+
+        //        string message = successCount + " order(s) allocated successfully.";
+        //        if (errors.Count > 0) message += " " + errors.Count + " order(s) failed.";
+        //        return new ApiResult { Success = true, Message = message, SuccessCount = successCount, FailureCount = errors.Count };
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        return ApiResult.Fail(ex.Message);
+        //    }
+        //}
+
+
         [WebMethod]
         public static ApiResult AllocateOrders(AllocationRequest request)
         {
@@ -66,13 +137,24 @@ namespace WebPortal.Vendor
                 if (request == null) return ApiResult.Fail("Allocation details are required.");
                 if (request.ProjectId <= 0 || string.IsNullOrWhiteSpace(request.ProjectName)) return ApiResult.Fail("Please select Project.");
                 if (string.IsNullOrWhiteSpace(request.Process)) return ApiResult.Fail("Please select Process.");
-                if (string.IsNullOrWhiteSpace(request.VendorDisplay) || request.VendorDisplay == "Select") return ApiResult.Fail("Please select Vendor/User Code.");
+                if (string.IsNullOrWhiteSpace(request.VendorCode) && (string.IsNullOrWhiteSpace(request.VendorDisplay) || request.VendorDisplay == "Select"))
+                    return ApiResult.Fail("Please select Vendor/User Code.");
                 if (request.Orders == null || request.Orders.Count == 0) return ApiResult.Fail("Please select at least one order.");
 
                 int addedBy;
-                if (!int.TryParse(HttpContext.Current.User.Identity.Name, out addedBy)) return ApiResult.Fail("Unable to identify logged-in user.");
+                if (!int.TryParse(HttpContext.Current.User.Identity.Name, out addedBy))
+                    return ApiResult.Fail("Unable to identify logged-in user.");
 
-                string vendorCode = ExtractVendorCode(request.VendorDisplay);
+                string vendorCode = !string.IsNullOrWhiteSpace(request.VendorCode)
+                    ? request.VendorCode.Trim()
+                    : ExtractVendorCode(request.VendorDisplay);
+
+                if (string.IsNullOrWhiteSpace(vendorCode))
+                    return ApiResult.Fail("Unable to determine valid Vendor/User Code.");
+
+                string process = request.Process.Trim();
+                bllVendors bll = new bllVendors();
+
                 int successCount = 0;
                 List<string> errors = new List<string>();
 
@@ -83,16 +165,22 @@ namespace WebPortal.Vendor
                     {
                         string originalOrderNo = order.OrderNo.Trim();
                         string trackingOrderNo = Regex.Replace(originalOrderNo, @"\s", "");
-                        int result = request.ProjectId == 227
-                            ? InsertAllocatedOrder(request.ProjectName, trackingOrderNo, vendorCode, order.OrderDate, originalOrderNo, addedBy, request.Process)
-                            : new bllVendors().InsertAllocatedOrderInTrackingSheet(request.ProjectName, trackingOrderNo, vendorCode, order.OrderDate, originalOrderNo, addedBy);
+                        string orderDate = order.OrderDate != null ? order.OrderDate.Trim() : string.Empty;
+                        string pqaAssignedDatetime = order.PQAAssignedDatetime != null ? order.PQAAssignedDatetime.Trim() : string.Empty;
+                        string rowId = order.RowId != null ? order.RowId.Trim() : string.Empty;
+
+                        int result = bll.InsertAllocatedOrderInTrackingSheet_New(request.ProjectName,trackingOrderNo,vendorCode,orderDate,originalOrderNo,addedBy,
+                                                                                 process,pqaAssignedDatetime,rowId);
 
                         if (result > 0)
                         {
                             successCount++;
-                            CopyInputFile(request.ProjectName, originalOrderNo, order.OrderDate, trackingOrderNo, addedBy);
+                            CopyInputFile(request.ProjectName, originalOrderNo, orderDate, trackingOrderNo, addedBy);
                         }
-                        else errors.Add(originalOrderNo + ": allocation failed.");
+                        else
+                        {
+                            errors.Add(originalOrderNo + ": allocation failed.");
+                        }
                     }
                     catch (Exception ex)
                     {
@@ -112,7 +200,6 @@ namespace WebPortal.Vendor
                 return ApiResult.Fail(ex.Message);
             }
         }
-
         private static void CopyInputFile(string projectName, string orderNo, string orderDate, string trackingOrderNo, int addedBy)
         {
             DataTable table = new bllVendors().GetInputFile_Vendor_ERPWBT(projectName, orderNo, orderDate);
@@ -209,8 +296,11 @@ namespace WebPortal.Vendor
 
         public class InitialData { public List<LookupItem> Projects { get; set; } public List<LookupItem> Users { get; set; } }
         public class LookupItem { public string Value { get; set; } public string Text { get; set; } }
-        public class AllocationRequest { public int ProjectId { get; set; } public string ProjectName { get; set; } public string Process { get; set; } public string VendorDisplay { get; set; } public List<AllocationOrder> Orders { get; set; } }
-        public class AllocationOrder { public string OrderNo { get; set; } public string OrderDate { get; set; } }
+        public class AllocationRequest { public int ProjectId { get; set; } public string ProjectName { get; set; } public string Process { get; set; } public string VendorDisplay { get; set; } public List<AllocationOrder> Orders { get; set; } public string VendorCode { get; set; } }
+        public class AllocationOrder { public string OrderNo { get; set; } public string OrderDate { get; set; }
+            public string PQAAssignedDatetime { get; set; }
+            public string RowId { get; set; }
+        }
         public class ApiResult
         {
             public bool Success { get; set; }
