@@ -926,7 +926,7 @@
         }
 
         state.lastExtendRow = row;
-        setValue("#extendResignationKey", finalizedKey(row));
+        setValue("#extendResignationKey", resignationId(row));
         setText("#extendEmployee", employeeName(row, "FullName"));
         setText("#extendJoining", safe(row, "JoiningDate"));
         setText("#extendBranch", safe(row, "BranchName"));
@@ -1011,7 +1011,8 @@
     }
 
     function openCancel(row) {
-        setValue("#cancelResignationKey", finalizedKey(row));
+        // setValue("#cancelResignationKey", finalizedKey(row));
+        setValue("#cancelResignationKey", resignationId(row));
         fillFinalizedDetails("cancel", row);
         setValue("#cancelRemark", "");
         runModal("#cancelModal", "show");

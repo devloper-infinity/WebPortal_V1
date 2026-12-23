@@ -192,6 +192,18 @@ FROM dbo.CCInvoiceMonthlyData WHERE [Month]=@Month AND [Year]=@Year ORDER BY Dat
             });
         }
 
+        [WebMethod]
+        public static object GetResourcesEngagedCount(int headerId)
+        {
+            return Execute(() =>
+            {
+                DetailsUser();
+                if (headerId <= 0) throw new ArgumentException("Select a valid product.");
+                DataTable employees = new bllMaster().GetMappedUsers_ByProduct(headerId);
+                return new { success = true, count = employees.Rows.Count };
+            });
+        }
+
         private static readonly string[] DetailMonths = Culture.DateTimeFormat.MonthNames.Take(12).ToArray();
         private static readonly string[] StatementColumns =
         {

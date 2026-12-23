@@ -3519,6 +3519,14 @@ VALUES(@HeaderID,@OriginalFileName,@StoredFileName,@StoredPath,GETDATE(),@Upload
             return dt;
         }
 
+        public DataTable GetMappedUsers_ByProduct(int HeaderID)
+        {
+            SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_GetMappedUsers_ByProduct");
+            SQLHelper.AddParamToSQLCmd(cmd, "@HeaderID", System.Data.SqlDbType.Int, 10, System.Data.ParameterDirection.Input, HeaderID);
+            DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
+            return dt;
+        }
+
         public DataTable GetHeaderwiseDetailsRevised(int HeaderID, string Month, string Year)
         {
             SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_GetInvoiceHeaderwiseDetailsRevised");

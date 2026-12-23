@@ -1,61 +1,212 @@
-﻿<%@ Page Title="" Language="C#" MasterPageFile="~/Accounts/Accounts.Master" AutoEventWireup="true" CodeBehind="ImportCCStatement.aspx.cs" Inherits="WebPortal.Accounts.ImportCCStatement" %>
+<%@ Page Title="" Language="C#" MasterPageFile="~/Accounts/Accounts.Master" AutoEventWireup="true" CodeBehind="ImportCCStatement.aspx.cs" Inherits="WebPortal.Accounts.ImportCCStatement" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
-        .loading {
+        .cc-statement {
+            --statement-ink: #15314b;
+            --statement-accent: #0f766e;
+            --statement-border: #d7e3ed;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: clamp(12px, 2vw, 28px);
+            padding-top: 6px;
+            color: var(--statement-ink);
+        }
+        .cc-statement-hero {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 18px;
+            padding: clamp(16px, 2.2vw, 28px);
+            border-radius: 16px;
+            background: linear-gradient(110deg, #112940, #125063 70%, #0f766e);
+            color: #fff;
+        }
+        .cc-statement-hero i {
+            display: grid;
+            place-items: center;
+            width: 44px;
+            height: 44px;
+            flex: 0 0 44px;
+            border: 1px solid rgba(255, 255, 255, .3);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, .12);
+        }
+        .cc-statement-hero h1 {
+            margin: 0;
+            color: inherit;
+            font-size: clamp(1.2rem, 2vw, 1.65rem);
+            font-weight: 700;
+        }
+        .cc-statement-panel {
+            min-width: 0;
+            margin-bottom: 18px;
+            padding: clamp(14px, 2vw, 24px);
+            border: 1px solid var(--statement-border);
+            border-radius: 16px;
+            background: #fff;
+            box-shadow: 0 6px 20px rgba(21, 49, 75, .06);
+        }
+        .cc-statement-panel h2 {
+            margin: 0 0 16px;
+            color: inherit;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+        .cc-statement-fields {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
+            gap: 14px;
+        }
+        .cc-statement-fields label, .cc-statement-remark label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+        .cc-statement .form-control, .cc-statement-remark .form-control {
+            min-height: 42px;
+            border-color: #c5d6e6;
+            border-radius: 9px;
+        }
+        .cc-statement .form-control:focus, .cc-statement-remark .form-control:focus {
+            border-color: #168980;
+            box-shadow: 0 0 0 3px rgba(15, 118, 110, .15);
+        }
+        .cc-statement input[type=file] {
+            max-width: 100%;
+            padding: 4px 7px;
+            background: #f8fbfd;
+        }
+        .cc-statement input[type=file]::file-selector-button {
+            margin-right: 9px;
+            padding: 6px 10px;
+            border: 0;
+            border-radius: 6px;
+            background: #e1f2ef;
+            color: #095d55;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .cc-statement #filesdivimport {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+        .cc-statement-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 16px;
+        }
+        .cc-statement-actions .btn {
+            min-height: 40px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+        .cc-statement .cc-statement-primary {
+            border-color: #0f766e;
+            background: #0f766e;
+            color: #fff;
+        }
+        .cc-statement .cc-statement-secondary {
+            border: 1px solid #b8cbdc;
+            background: #f9fbfd;
+            color: #15314b;
+        }
+        .cc-statement .cc-statement-secondary:hover {
+            background: #eaf2fa;
+        }
+        .cc-statement-grid {
+            overflow-x: auto;
+        }
+        .cc-statement-grid .dataTables_filter {
+            display: flex;
+            justify-content: flex-end;
+            float: none;
+            margin-bottom: 10px;
+        }
+        .cc-statement-grid .dataTables_filter label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            max-width: 100%;
+            margin: 0;
+        }
+        .cc-statement-grid .dataTables_filter input {
+            min-width: 0;
+            margin: 0;
+        }
+        .cc-statement-grid table {
+            margin-bottom: 0;
+        }
+        .cc-statement-grid table thead th {
+            padding: .65rem .75rem;
+            background: #163850 !important;
+            color: #fff !important;
+            vertical-align: middle;
+        }
+        .cc-statement-grid table tbody td {
+            padding: .65rem .75rem;
+            border-color: #e3ecf3;
+            vertical-align: middle;
+        }
+        .cc-statement-grid input[type=checkbox] {
+            accent-color: #0f766e;
+        }
+        .cc-statement #tblsendemail {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: end;
+            gap: 10px;
+            margin-bottom: 16px;
+            padding: 12px;
+            border: 1px solid #d7e3ed;
+            border-radius: 10px;
+            background: #f5f9fc;
+        }
+        .cc-statement #tblsendemail > div {
+            flex: 1 1 180px;
+        }
+        .cc-statement-remark .modal-content {
+            border-radius: 16px;
+        }
+        .cc-statement-remark .cc-statement-fields {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .cc-statement-remark .cc-remark-value {
+            height: auto;
+            margin-bottom: 0;
+            overflow-wrap: anywhere;
+            background: #f5f9fc;
+        }
+        .cc-statement .loading {
             display: none;
             position: fixed;
-            top: 350px;
+            top: 50%;
             left: 50%;
-            margin-top: -96px;
-            margin-left: -96px;
-            /*  background-color: #ccc;*/
-            opacity: .85;
-            border-radius: 25px;
-            width: 192px;
-            height: 192px;
+            transform: translate(-50%, -50%);
+            padding: 16px;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 10px 35px rgba(21, 49, 75, .2);
+            text-align: center;
             z-index: 99999;
         }
-
-        .dataTables_length, .dataTables_info {
-            float: left !important;
+        @media (max-width: 767px) {
+            .cc-statement-fields {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .cc-statement-attachment {
+                grid-column: 1 / -1;
+            }
         }
-
-        label:not(.form-check-label):not(.custom-file-label) {
-            font-weight: normal !important;
-            border: none !important;
+        @media (max-width: 479px) {
+            .cc-statement-fields, .cc-statement-remark .cc-statement-fields {
+                grid-template-columns: minmax(0, 1fr);
+            }
+            .cc-statement-actions .btn {
+                flex: 1 1 100%;
+            }
         }
-
-        div.dt-buttons {
-            position: static;
-            padding-left: 50px;
-            float: left;
-        }
-
-        .buttons-excel, .buttons-html5 {
-            color: #fff;
-            /*     background-color: #28a745;
-            border-color: #28a745;*/
-            box-shadow: none;
-            background: linear-gradient(to right, #ffbf96, #fe7096);
-            border: 0;
-            font-weight: bold;
-            margin: 0px 10px;
-        }
-
-        .table.dataTable th {
-            background: linear-gradient(to bottom, #007bff, 3%, #fff) !important;
-            color: #000;
-        }
-
-        .table.dataTable tr td {
-            background: none !important;
-            background-color: #fff !important;
-        }
-
-        /*.form-control {
-            font-size: 11px !important;
-        }*/
     </style>
     <script>
         window.onload = function () {
@@ -96,30 +247,23 @@
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
 
-    <input id="filep_import" style="display: none;" />
-    <div class="loading" id="load1">
-        <img src="../images/Load_1.gif" />
-        <div style="font-size: 12px; font-weight: bold;">One moment, please . . . .</div>
-    </div>
-    <div class="content-header">
-        <div class="container">
-            <div class="row mb-2 callout callout-info">
-                <div class="col-sm-6">
-                    <h6 class="m-0"><i class="fas fa-copy"></i>&nbsp;&nbsp;<b>Import Credit Card Statement</b></h6>
-                </div>
-            </div>
+    <div class="cc-statement">
+        <input id="filep_import" style="display: none;" />
+        <div class="loading" id="load1">
+            <img src="../images/Load_1.gif" alt="" />
+            <div>One moment, please . . . .</div>
         </div>
-        <!-- /.container-fluid -->
-    </div>
-    <div class="col-lg-12">
-        <div class="card">
-            <div class="card-body">
-                <h5 class="card-title"></h5>
-                <table class="table">
-                    <tr>
-                        <td style="width: 50px;"><b>Month:</b></td>
-                        <td style="width: 150px;">
-                            <select id="import_month" name="import_month" class="form-control">
+        <header class="cc-statement-hero">
+            <i class="fas fa-credit-card" aria-hidden="true"></i>
+            <h1>Import Credit Card Statement</h1>
+        </header>
+
+        <section class="cc-statement-panel" aria-labelledby="statementUploadTitle">
+            <h2 id="statementUploadTitle">Statement upload</h2>
+            <div class="cc-statement-fields">
+                <div>
+                    <label for="import_month">Month</label>
+                    <select id="import_month" name="import_month" class="form-control">
                                 <option value="">Select</option>
                                 <option value="All">All</option>
                                 <option value="January">January</option>
@@ -135,21 +279,17 @@
                                 <option value="November">November</option>
                                 <option value="December">December</option>
                             </select>
-                        </td>
-                        <td style="width: 50px;">
-                            <b>Year:</b>
-                        </td>
-                        <td style="width: 150px;">
-                            <select id="import_year" name="import_year" class="form-control" onchange="return getExistingData();">
+                </div>
+                <div>
+                    <label for="import_year">Year</label>
+                    <select id="import_year" name="import_year" class="form-control" onchange="return getExistingData();">
                                 <option value="">Select</option>
                             </select>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td><b>Attachment:</b></td>
-                        <td>
-                            <input type="file" id="import_attach" name="import_attach" class="form-control" />
-                            <div class="dropzone dropzone-multiple p-0 dz-clickable dz-file-processing dz-file-complete" id="dropzone">
+                </div>
+                <div class="cc-statement-attachment">
+                    <label for="import_attach">Attachment</label>
+                    <input type="file" id="import_attach" name="import_attach" class="form-control" />
+                    <div class="dropzone dropzone-multiple p-0 dz-clickable dz-file-processing dz-file-complete" id="dropzone">
                                 <div class="dz-preview dz-preview-multiple m-0 d-flex flex-column" id="conentdiv" style="display: none!important;">
                                     <div class="flex-1 d-flex flex-between-center">
                                         <div id="filesdivimport" style="margin-top: 10px; margin-bottom: 10px;"></div>
@@ -162,41 +302,36 @@
                                     </div>
                                 </div>
                             </div>
-                        </td>
-                        <td></td>
-                        <td style="width: 100px;">
-                            <button id="btnShow" class="btn btn-primary" onclick="return ImportCCStatement();">Import</button>
-                            <button id="btnccverify" class="btn btn-primary" onclick="return VerifyCCStatement();">Verify and Submit</button>
-                            <%-- <linkbutton ></linkbutton>--%>
-                            &nbsp;&nbsp;
-                            <a href="../Templates/StatementFormat.xlsx" target="_blank"><b>Download Format</b></a>
-                        </td>
-                    </tr>
-                </table>
-                <hr />
-                <table class="table" id="tblsendemail" style="display: none;">
-                    <tr>
-                        <td><b>Employee:</b></td>
-                        <td>
-                            <select id="import_raise_employee" name="import_raise_employee" class="form-control" style="width: 350px;">
+                </div>
+            </div>
+            <div class="cc-statement-actions">
+                <button id="btnShow" class="btn cc-statement-primary" onclick="return ImportCCStatement();">Import</button>
+                <button id="btnccverify" class="btn cc-statement-secondary" onclick="return VerifyCCStatement();">Verify and Submit</button>
+                <a class="btn cc-statement-secondary" href="../Templates/StatementFormat.xlsx" target="_blank">
+                    <i class="fas fa-download" aria-hidden="true"></i> Download Format
+                </a>
+            </div>
+        </section>
+
+        <section class="cc-statement-panel" aria-labelledby="statementReviewTitle">
+            <h2 id="statementReviewTitle">Statement records</h2>
+            <div id="tblsendemail" style="display: none;">
+                <div>
+                    <label for="import_raise_employee">Employee</label>
+                    <select id="import_raise_employee" name="import_raise_employee" class="form-control">
                                 <option value="">Select</option>
                                 <option value="209">MDK : Mahesh Khollam</option>
                                 <option value="9852">LCO : Rahul Yadav</option>
                             </select>
-                        </td>
-                        <td style="display: none;"><b>Header:</b></td>
-                        <td style="display: none;">
-                            <label id="import_raise_header" class="form-control" style="width: 300px;"></label>
-                        </td>
-                        <td><b>Remark:</b></td>
-                        <td>
-                            <textarea type="date" id="AV_remark1" name="AV_remark1" class="form-control" style="width: 300px;"></textarea>
-                        </td>
-                        <td>
-                            <button class="btn btn-primary" type="button" id="import_raise_btnsubmit" onclick="return import_raise_submit();">Send Email</button>
-                        </td>
-                    </tr>
-                </table>
+                </div>
+                <div hidden><label id="import_raise_header" class="form-control"></label></div>
+                <div>
+                    <label for="AV_remark1">Remark</label>
+                    <textarea type="date" id="AV_remark1" name="AV_remark1" class="form-control"></textarea>
+                </div>
+                <button class="btn btn-primary" type="button" id="import_raise_btnsubmit" onclick="return import_raise_submit();">Send Email</button>
+            </div>
+            <div class="cc-statement-grid">
                 <table class="table" id="invVerification" style="width: 100%;">
                     <thead>
                         <tr>
@@ -233,11 +368,10 @@
                     <tbody></tbody>
                 </table>
             </div>
-        </div>
+        </section>
     </div>
-
-    <div class="modal fade" id="import_raise_popup">
-        <div class="modal-dialog modal-xl">
+    <div class="modal fade cc-statement-remark" id="import_raise_popup">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
                     <h4 class="modal-title">Add Remark</h4>
@@ -246,41 +380,28 @@
                     </button>
                 </div>
                 <div class="modal-body">
-                    <table class="table">
-                        <tr>
-                            <td><b>Statement Header:</b></td>
-                            <td>
-                                <label id="import_remark_header" class="form-control" style="width: 300px;"></label>
-                            </td>
-                            <td><b>Amount:</b></td>
-                            <td>
-                                <label id="import_remark_amount" class="form-control" style="width: 300px;"></label>
-                            </td>
-                        </tr>
-                       <%-- <tr>
-                           
-                            <td></td>
-                            <td></td>
-                        </tr>--%>
-                        <tr>
-                            <td><b>System Remark:</b></td>
-                            <td>
-                                <label id="import_remark_systemremark" class="form-control" style="width: 300px;"></label>
-                            </td>
-                            <td></td>
-                            <td></td>
-                        </tr>
-                        <tr>
-                            <td><b>Update Paid Date :</b></td>
-                            <td>
-                                <input type="date" id="import_remark_UpPaidDate" name="import_remark_UpPaidDate" class="form-control" style="width: 200px;"/>
-                            </td>
-                            <td><b>Remark:</b></td>
-                            <td>
-                                <textarea id="import_remark_remark" name="import_remark_remark" class="form-control" style="width: 300px;"></textarea>
-                            </td>
-                        </tr>
-                    </table>
+                    <div class="cc-statement-fields">
+                        <div>
+                            <label>Statement Header</label>
+                            <div id="import_remark_header" class="form-control cc-remark-value"></div>
+                        </div>
+                        <div>
+                            <label>Amount</label>
+                            <div id="import_remark_amount" class="form-control cc-remark-value"></div>
+                        </div>
+                        <div class="cc-statement-attachment">
+                            <label>System Remark</label>
+                            <div id="import_remark_systemremark" class="form-control cc-remark-value"></div>
+                        </div>
+                        <div>
+                            <label for="import_remark_UpPaidDate">Update Paid Date</label>
+                            <input type="date" id="import_remark_UpPaidDate" name="import_remark_UpPaidDate" class="form-control" />
+                        </div>
+                        <div>
+                            <label for="import_remark_remark">Remark</label>
+                            <textarea id="import_remark_remark" name="import_remark_remark" class="form-control"></textarea>
+                        </div>
+                    </div>
                 </div>
                 <div class="modal-footer justify-content-between">
                     <button type="button" class="btn btn-primary" onclick="return import_remark_AddRemark();">Add Remark</button>

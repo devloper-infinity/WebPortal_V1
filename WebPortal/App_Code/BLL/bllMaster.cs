@@ -1554,6 +1554,11 @@ namespace WebPortal.App_Code.BLL
             return dalMaster.GetHeaderwiseDetailsRevised(HeaderID, Month, Year);
         }
 
+        public DataTable GetMappedUsers_ByProduct(int HeaderID)
+        {
+            return dalMaster.GetMappedUsers_ByProduct(HeaderID);
+        }
+
         public DataTable GetHeaderwiseDetailsRevised(int HeaderID)
         {
             return GetInvoiceHeaders_ByHeaderID(HeaderID);
@@ -2084,8 +2089,8 @@ namespace WebPortal.App_Code.BLL
             return dalMaster.GetAllFeedbackByDateRange_NewFormat(FromDate, ToDate, SubDomain, Company);
         }
 
-        
-               public DataTable GetAllFeedbackByDateRange_ByUser(string FromDate, string ToDate, string SubDomain, string PseudoName)
+
+        public DataTable GetAllFeedbackByDateRange_ByUser(string FromDate, string ToDate, string SubDomain, string PseudoName)
         {
             return dalMaster.GetAllFeedbackByDateRange_ByUser(FromDate, ToDate, SubDomain, PseudoName);
         }
@@ -2148,7 +2153,7 @@ namespace WebPortal.App_Code.BLL
 
         public DataTable GetDataForHRManpower(DateTime noticeFromDate, DateTime noticeToDate)
         {
-            return dalMaster.GetDataForHRManpower( noticeFromDate,  noticeToDate);
+            return dalMaster.GetDataForHRManpower(noticeFromDate, noticeToDate);
         }
 
         public DataTable ITCostReportYearlyDetail(string FromDate, string ToDate)

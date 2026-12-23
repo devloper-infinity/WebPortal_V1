@@ -236,6 +236,7 @@
             --line: #dce6ed;
             --accent: #0c766c;
             max-width: 1440px;
+            padding-top: 4px;
             color: var(--ink);
         }
 
@@ -425,7 +426,7 @@
     </style>
 </asp:Content>
 <asp:Content ID="ReconciliationBody" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
-    <div id="ccr2" runat="server" clientidmode="Static" class="container-fluid py-3">
+    <div id="ccr2" runat="server" clientidmode="Static" class="container-fluid pb-3">
         <header class="ccr-hero">
             <h1>Credit Card Reconciliation</h1>
             <p>Add invoice products and reconcile card charges against their contracts.</p>
@@ -732,7 +733,7 @@
             </div>
         </div>
     </div>
-    <script defer src="<%= ResolveUrl("~/Scripts/Functions/CreditCardReconcillation2.js") %>?v=16"></script>
+    <script defer src="<%= ResolveUrl("~/Scripts/Functions/CreditCardReconcillation2.js") %>?v=18"></script>
     <script defer src="<%= ResolveUrl("~/plugins/datatables-fixedheader/js/dataTables.fixedHeader.min.js") %>"></script>
     <script defer src="<%= ResolveUrl("~/plugins/datatables-fixedcolumns/js/dataTables.fixedColumns.min.js") %>"></script>
     <script defer src="<%= ResolveUrl("~/Scripts/Functions/CreditCardReconciliationDetails.js") %>?v=18"></script>

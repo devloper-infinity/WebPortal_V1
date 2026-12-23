@@ -6,7 +6,7 @@
         var header = $("#ccr2Header"), domain = $("#ccr2Domain"), product = $("#ccr2HeaderID");
         var subHeader = $("#ccr2SubHeader");
         var billing = $("#ccr2BillingDate"), submit = $("#ccr2Submit");
-        var rows = [], requestVersion = 0;
+        var rows = [], requestVersion = 0, resourceCountVersion = 0;
         var statement = $("#ccr2StatementMonth"), statementYear = $("#ccr2StatementYear");
         var actual = $("#ccr2ActualInvoiceAmount"), tax = $("#ccr2TaxAmount"), total = $("#ccr2InvoiceAmount");
         var taxPercent = $("#ccr2TaxPercent");
@@ -149,7 +149,26 @@
 
         actual.add(taxPercent).on("input change", updateTotal);
 
+        function loadResourceCount(headerId, version) {
+            var quantity = $("#ccr2Quantity");
+            function isCurrent() {
+                return version === resourceCountVersion && product.val() === String(headerId) && quantity.val() === "";
+            }
+            function showError() {
+                if (isCurrent()) Swal.fire("Unable to load mapped users", "Enter the Resources Engaged Count manually or reselect the product.", "warning");
+            }
+            $.ajax({
+                url: "CreditCardReconcillation2.aspx/GetResourcesEngagedCount", type: "POST", dataType: "json",
+                contentType: "application/json; charset=utf-8", data: JSON.stringify({ headerId: headerId })
+            }).done(function (response) {
+                if (!isCurrent()) return;
+                if (response.d && response.d.success) quantity.val(response.d.count);
+                else showError();
+            }).fail(showError);
+        }
+
         product.on("change", function () {
+            var version = ++resourceCountVersion;
             clearDetails();
             var row = rows.find(function (item) { return String(item.Id) === product.val(); });
             var saved = row && row.SavedInvoice;
@@ -158,6 +177,7 @@
             $("#ccr2SavedAttachment").prop("hidden", !(saved && saved.HasAttachment));
             updateTotal();
             if (!row) return;
+            if (!saved || saved.Quantity == null || saved.Quantity === "") loadResourceCount(row.Id, version);
             displayFields.forEach(function (key) { $("#ccr2" + key).val(row[key]); });
             $("#ccr2InvoiceHeader").val(saved ? saved.InvoiceHeader || "" : "");
             $("#ccr2ContractRate").val(saved && saved.ContractRate || row.UnitCost);
