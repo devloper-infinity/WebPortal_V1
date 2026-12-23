@@ -115,6 +115,15 @@ namespace WebPortal.App_Code.BLL
         {
             return new dalVendors().GetAllProcesswiseOrder_ForAllocation(ProjectNumber);
         }
+
+        public DataTable GetOrdersCountForAlloction(int ProjectId)
+        {
+            return new dalVendors().GetOrdersCountForAlloction(ProjectId);
+        }
+        public DataTable GetOrdersForVendorAllocation(int ProjectId, string rowIds)
+        {
+            return new dalVendors().GetOrdersForVendorAllocation(ProjectId, rowIds);
+        }
         public DataTable GetAllOrderDetaisByProjectAndOrderDate(string ProjectNumber, string OrderDate, string strProcess)
         {
             return new dalVendors().GetAllOrderDetaisByProjectAndOrderDate(ProjectNumber, OrderDate, strProcess);
@@ -126,6 +135,14 @@ namespace WebPortal.App_Code.BLL
         public int InsertAllocatedOrderInTrackingSheet(string ProjectNumber, string OrderNumber, string VendorCode, string OrderDate, string OriginalOrderNumber, int AddedBy, string strProcess)
         {
             return new dalVendors().InsertAllocatedOrderInTrackingSheet(ProjectNumber, OrderNumber, VendorCode, OrderDate, OriginalOrderNumber, AddedBy, strProcess);
+        }
+
+
+        public int InsertAllocatedOrderInTrackingSheet_New(string ProjectNumber,string OrderNumber,string VendorCode,string OrderDate,string OriginalOrderNumber,
+                                                            int AddedBy,string strProcess,string PQAAssignedDatetime,string RowId)
+        {
+            return new dalVendors().InsertAllocatedOrderInTrackingSheet_New(ProjectNumber,OrderNumber,VendorCode,OrderDate,OriginalOrderNumber,AddedBy,
+                strProcess,PQAAssignedDatetime,RowId);
         }
         public int InsertAllocatedOrderInTrackingSheet(string ProjectNumber, string OrderNumber, string VendorCode, string OrderDate, string OriginalOrderNumber, int AddedBy)
         {
@@ -208,9 +225,9 @@ namespace WebPortal.App_Code.BLL
         {
             return new dalVendors().UpdateTaskStatusDateForAbstractor(OrderID, Remark, AddedBy);
         }
-        public int UpdateTaskStatusAbstractorFile(Hashtable htParam, int length)
+        public int UpdateTaskStatusAbstractorFile(Hashtable htParam, int length,string savedRelativePath,int addedBy)
         {
-            return new dalVendors().UpdateTaskStatusAbstractorFile(htParam, length);
+            return new dalVendors().UpdateTaskStatusAbstractorFile(htParam, length, savedRelativePath, addedBy);
         }
         public int CompleteAllocateOrderToVendorInTrackingSheet(string ProjectNumber, string OrderNumber, string OrderDate, int UpdatedBy)
         {
@@ -219,6 +236,11 @@ namespace WebPortal.App_Code.BLL
         public int CompleteAllocateOrderToVendorInTrackingSheet(string ProjectNumber, string OrderNumber, string OrderDate, int UpdatedBy, string strProcess)
         {
             return new dalVendors().CompleteAllocateOrderToVendorInTrackingSheet(ProjectNumber, OrderNumber, OrderDate, UpdatedBy, strProcess);
+        }
+
+        public DataTable GetTrackingSheetFileForVendor(string ProjectNumber)
+        {
+            return new dalVendors().GetTrackingSheetFileForVendor(ProjectNumber);
         }
         public int InsertChangeOrderStatus(Hashtable htParam)
         {

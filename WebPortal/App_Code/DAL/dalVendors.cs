@@ -285,6 +285,26 @@ namespace WebPortal.App_Code.DAL
             DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
             return dt;
         }
+
+        public DataTable GetOrdersCountForAlloction(int ProjectId)
+        {
+            SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_GetOrdersCountForAlloction_YTU");
+            SQLHelper.AddParamToSQLCmd(cmd, "@ProjectId", System.Data.SqlDbType.NVarChar, 20, System.Data.ParameterDirection.Input, ProjectId);
+            DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
+            return dt;
+        }
+
+
+        public DataTable GetOrdersForVendorAllocation(int projectId, string rowIds)
+        {
+            SqlCommand cmd = SQLHelper.GetCommand(CommandType.StoredProcedure, "usp_GetOrdersForVendorAllocations_YTU");
+            SQLHelper.AddParamToSQLCmd(cmd, "@ProjectId", SqlDbType.Int, 0, ParameterDirection.Input, projectId);
+            SQLHelper.AddParamToSQLCmd(cmd, "@RowId", SqlDbType.NVarChar, -1, ParameterDirection.Input, rowIds);
+            DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
+            return dt;
+        }
+
+
         public DataTable GetAllOrderDetaisByProjectAndOrderDate(string ProjectNumber, string OrderDate, string strProcess)
         {
             SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_GetAllProject_GetFilesToAssign_WBTERP");
@@ -317,6 +337,26 @@ namespace WebPortal.App_Code.DAL
             int ReturnValue = Convert.ToInt32(cmd.Parameters["@ReturnValue"].Value);
             return ReturnValue;
         }
+
+
+        public int InsertAllocatedOrderInTrackingSheet_New(string ProjectNumber,string OrderNumber,string VendorCode,string OrderDate,string OriginalOrderNumber,
+                                                           int AddedBy, string strProcess,string PQAAssignedDatetime,string RowId)
+        {
+            SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "WBT_usp_AllocateOrderToVendorInTrackingSheet_YTU");
+            SQLHelper.AddParamToSQLCmd(cmd, "@ProjectNumber", System.Data.SqlDbType.NVarChar, 200, System.Data.ParameterDirection.Input, (object)ProjectNumber ?? DBNull.Value);
+            SQLHelper.AddParamToSQLCmd(cmd, "@OrderNumber", System.Data.SqlDbType.NVarChar, 4000, System.Data.ParameterDirection.Input, (object)OrderNumber ?? DBNull.Value);
+            SQLHelper.AddParamToSQLCmd(cmd, "@VendorCode", System.Data.SqlDbType.NVarChar, 100, System.Data.ParameterDirection.Input, (object)VendorCode ?? DBNull.Value);
+            SQLHelper.AddParamToSQLCmd(cmd, "@OrderDate", System.Data.SqlDbType.NVarChar, 200, System.Data.ParameterDirection.Input, (object)OrderDate ?? DBNull.Value);
+            SQLHelper.AddParamToSQLCmd(cmd, "@OriginalOrderNumber", System.Data.SqlDbType.NVarChar, 4000, System.Data.ParameterDirection.Input, (object)OriginalOrderNumber ?? DBNull.Value);
+            SQLHelper.AddParamToSQLCmd(cmd, "@AddedBy", System.Data.SqlDbType.BigInt, 0, System.Data.ParameterDirection.Input, AddedBy);
+            SQLHelper.AddParamToSQLCmd(cmd, "@Process", System.Data.SqlDbType.NVarChar, 4000, System.Data.ParameterDirection.Input, (object)strProcess ?? DBNull.Value);
+            SQLHelper.AddParamToSQLCmd(cmd, "@PQAAssignedDatetime", System.Data.SqlDbType.NVarChar, 200, System.Data.ParameterDirection.Input, (object)PQAAssignedDatetime ?? DBNull.Value);
+            SQLHelper.AddParamToSQLCmd(cmd, "@RowId", System.Data.SqlDbType.NVarChar, 500, System.Data.ParameterDirection.Input, (object)RowId ?? DBNull.Value);
+            SQLHelper.AddParamToSQLCmd(cmd, "@ReturnValue", System.Data.SqlDbType.Int, 0, System.Data.ParameterDirection.ReturnValue, null);
+            SQLHelper.ExecuteNonQueryCmd(cmd);
+            return Convert.ToInt32(cmd.Parameters["@ReturnValue"].Value);
+        }
+
         public int InsertAllocatedOrderInTrackingSheet(string ProjectNumber, string OrderNumber, string VendorCode, string OrderDate, string OriginalOrderNumber, int AddedBy)
         {
             SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "WBT_usp_AllocateOrderToVendorInTrackingSheet");
@@ -337,6 +377,14 @@ namespace WebPortal.App_Code.DAL
             SQLHelper.AddParamToSQLCmd(cmd, "@ProjectNumber", System.Data.SqlDbType.NVarChar, 200, System.Data.ParameterDirection.Input, ProjectNumber);
             SQLHelper.AddParamToSQLCmd(cmd, "@OrderNumber", System.Data.SqlDbType.NVarChar, 4000, System.Data.ParameterDirection.Input, OrderNumber);
             SQLHelper.AddParamToSQLCmd(cmd, "@OrderDate", System.Data.SqlDbType.NVarChar, 50, System.Data.ParameterDirection.Input, OrderDate);
+            DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
+            return dt;
+        }
+
+        public DataTable GetTrackingSheetFileForVendor(string ProjectNumber)
+        {
+            SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_GetTrackingSheetFileForVendor_YTU");
+            SQLHelper.AddParamToSQLCmd(cmd, "@OrderId", System.Data.SqlDbType.NVarChar, 200, System.Data.ParameterDirection.Input, ProjectNumber);    
             DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
             return dt;
         }
@@ -507,11 +555,14 @@ namespace WebPortal.App_Code.DAL
             cmd.Dispose();
             return ReturnValue; //-1=Exist, 0=Fail, >0=Success
         }
-        public int UpdateTaskStatusAbstractorFile(Hashtable htParam, int length)
+        public int UpdateTaskStatusAbstractorFile(Hashtable htParam, int length,string savedRelativePath,int addedBy)
         {
             SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_Vendor_UpdateTaskStatusAbstractorFile");
             SQLHelper.AddParamToSQLCmd(cmd, "@OrderID", System.Data.SqlDbType.NVarChar, 500, System.Data.ParameterDirection.Input, htParam["OrderID"]);
             SQLHelper.AddParamToSQLCmd(cmd, "@CompleteFile", System.Data.SqlDbType.Binary, length, System.Data.ParameterDirection.Input, htParam["CompleteFile"]);
+            SQLHelper.AddParamToSQLCmd(cmd, "@savedRelativePath", System.Data.SqlDbType.NVarChar, 1000, System.Data.ParameterDirection.Input, savedRelativePath);
+            SQLHelper.AddParamToSQLCmd(cmd, "@addedBy", System.Data.SqlDbType.Int,0, System.Data.ParameterDirection.Input, addedBy);
+
             SQLHelper.AddParamToSQLCmd(cmd, "@ReturnValue", System.Data.SqlDbType.BigInt, 0, System.Data.ParameterDirection.ReturnValue, null);
             SQLHelper.ExecuteNonQueryCmd(cmd);
             int ReturnValue = Convert.ToInt32(cmd.Parameters["@ReturnValue"].Value);

@@ -79,7 +79,7 @@
                     <label class="erp-label">Order View</label>
                     <div class="erp-radio-group">
                         <label><input type="radio" name="orderView" value="all" id="rdbProjectTracking" /> All Orders</label>
-                        <label><input type="radio" name="orderView" value="mine" id="rdbMyOrders" checked /> My Orders</label>
+                        <label style="display: none;"><input type="radio" name="orderView" value="mine" id="rdbMyOrders" checked /> My Orders</label>
                     </div>
                 </div>
                 <div class="col-md-3 col-sm-6" style="padding-top:24px;">
