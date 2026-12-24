@@ -397,7 +397,7 @@
     function lmsearchdetails_submit() {
         if (!lmsearchdetails_reviewIsComplete())
         {
-            lmsearchdetails_showReviewPendingMessage();
+         //   lmsearchdetails_showReviewPendingMessage();
 
             const today = new Date();
             const formattedDate = today.toLocaleDateString('en-GB', {day: '2-digit',month: 'short',year: 'numeric'}).replace(/ /g, '-');
@@ -451,7 +451,11 @@
     }
 
     function lmsearchdetails_edit(lmsearchdetails_index) {
-        if (!lmsearchdetails_reviewIsComplete()) { lmsearchdetails_showReviewPendingMessage(); return false; }
+        if (!lmsearchdetails_reviewIsComplete())
+        {
+            lmsearchdetails_showReviewPendingMessage();
+            return false;
+        }
         var lmsearchdetails_row = lmsearchdetails_rows[lmsearchdetails_index];
         if (!lmsearchdetails_row) return false;
         lmsearchdetails_element("editkey").value = lmsearchdetails_row["Feedback Key"] || "";
