@@ -185,6 +185,43 @@ ALTER PROCEDURE dbo.usp_CompleteCommitmentClientBillingEmail @LogID bigint,@Stat
 AS BEGIN SET NOCOUNT ON; UPDATE dbo.CommitmentClientBillingEmailLog SET Status=@Status,ErrorMessage=@ErrorMessage,AttachmentFileName=@AttachmentFileName,SentDateTime=CASE WHEN @Status='Sent' THEN GETDATE() ELSE NULL END WHERE LogID=@LogID; END
 GO
 
+ALTER PROCEDURE dbo.usp_GetAutoBilledCommitmentProjects
+ @From date,@To date,@BillingCycle nvarchar(25)
+AS
+BEGIN
+ SET NOCOUNT ON;
+ DECLARE @ProjectID int,@ProjectName nvarchar(100),@DateColumn sysname,@Columns nvarchar(max),@Sql nvarchar(max);
+ DECLARE c_main CURSOR LOCAL FAST_FORWARD FOR
+ SELECT DISTINCT P.ProjectID,P.ProjectName
+ FROM dbo.ClientFeedback C INNER JOIN dbo.Project P ON P.ProjectID=C.ProjectID
+ WHERE C.DomainId IN(19,34)
+   AND LOWER(REPLACE(REPLACE(LTRIM(RTRIM(C.BillingCycle)),'-',''),' ',''))=LOWER(REPLACE(REPLACE(LTRIM(RTRIM(@BillingCycle)),'-',''),' ',''))
+   AND ISNULL(NULLIF(LOWER(LTRIM(RTRIM(CONVERT(nvarchar(50),C.Status)))),''),'active') NOT IN('0','false','inactive','deleted')
+   AND P.ProjectID<>177
+ ORDER BY P.ProjectName;
+ OPEN c_main; FETCH NEXT FROM c_main INTO @ProjectID,@ProjectName;
+ WHILE @@FETCH_STATUS=0
+ BEGIN
+  SET @DateColumn=NULL; SET @Columns=NULL;
+  SELECT @DateColumn=ColName FROM dbo.usf_GetColumnNameForReport_NonDD(@ProjectID,'Dispatched Date');
+  IF NULLIF(@DateColumn,'') IS NULL SELECT @DateColumn=ColName FROM dbo.usf_GetColumnNameForReport_NonDD(@ProjectID,'Dispatch Date');
+  SELECT @Columns=STUFF((SELECT ',T.'+QUOTENAME(CMast.ColumnName)+' AS '+QUOTENAME(D.FieldName)
+   FROM dbo.WBT_DomianWiseFieldMaster D
+   INNER JOIN dbo.WBT_ProjectWiseFieldMaster PWF ON PWF.FieldName=D.DomainFieldID
+   INNER JOIN dbo.WBT_ColumnMapping M ON M.ProjectFieldID=PWF.ProjectFieldID AND M.ProjectID=PWF.ProjectID
+   INNER JOIN dbo.WBT_ColumnMaster CMast ON CMast.ColumnID=M.CoumnID
+   WHERE M.ProjectID=@ProjectID AND M.ForBilling=1 ORDER BY SequenceNo FOR XML PATH(''),TYPE).value('.','nvarchar(max)'),1,1,'');
+  IF NULLIF(@DateColumn,'') IS NOT NULL AND NULLIF(@Columns,'') IS NOT NULL
+  BEGIN
+   SET @Sql=N'SELECT @ProjectName [Project #],'+@Columns+N' FROM Commitment.dbo.WBT_TrackingSheet T WHERE T.ProjectID=@ProjectID AND NULLIF(LTRIM(RTRIM(T.BillingPeriod)),'''') IS NULL AND ISDATE(T.'+QUOTENAME(@DateColumn)+N')=1 AND CONVERT(date,T.'+QUOTENAME(@DateColumn)+N') BETWEEN @From AND @To'+CASE WHEN @ProjectID=5 THEN N' AND ISNULL(T.[Temp32],'''')<>''''' ELSE N'' END+N';';
+   EXEC sys.sp_executesql @Sql,N'@ProjectID int,@ProjectName nvarchar(100),@From date,@To date',@ProjectID,@ProjectName,@From,@To;
+  END;
+  FETCH NEXT FROM c_main INTO @ProjectID,@ProjectName;
+ END;
+ CLOSE c_main; DEALLOCATE c_main;
+END
+GO
+
 IF OBJECT_ID('dbo.usp_UpdateAutoBilledCommitmentProject','P') IS NULL EXEC('CREATE PROCEDURE dbo.usp_UpdateAutoBilledCommitmentProject AS BEGIN SET NOCOUNT ON; END');
 GO
 ALTER PROCEDURE dbo.usp_UpdateAutoBilledCommitmentProject
@@ -192,9 +229,12 @@ ALTER PROCEDURE dbo.usp_UpdateAutoBilledCommitmentProject
 AS
 BEGIN
  SET NOCOUNT ON;SET XACT_ABORT ON;
- DECLARE @ProjectID int,@DateColumn sysname,@FinalStatusColumn sysname,@ActualCount int=0,@UpdatedCount int=0,@Sql nvarchar(max),@BillingPeriod nvarchar(100),@StatusFilter nvarchar(max)=N'';
+ DECLARE @ProjectID int,@DateColumn sysname,@FinalStatusColumn sysname,@ActualCount int=0,@UpdatedCount int=0,@Sql nvarchar(max),@BillingPeriod nvarchar(100),@BillingCycle nvarchar(100),@StatusFilter nvarchar(max)=N'';
  SELECT @ProjectID=ProjectID FROM dbo.Project WHERE ProjectName=@ProjectName;
  IF @ProjectID IS NULL BEGIN SELECT CAST(0 AS bit)Success,@ProjectName ProjectName,@ExpectedCount ExpectedCount,0 ActualCount,0 UpdatedCount,'Project configuration not found.'Reason;RETURN;END;
+ SELECT TOP 1 @BillingCycle=LTRIM(RTRIM(BillingCycle)) FROM dbo.ClientFeedback
+ WHERE ProjectId=@ProjectID AND DomainId IN(19,34)
+   AND ISNULL(NULLIF(LOWER(LTRIM(RTRIM(CONVERT(nvarchar(50),Status)))),''),'active') NOT IN('0','false','inactive','deleted');
  SELECT @DateColumn=ColName FROM dbo.usf_GetColumnNameForReport_NonDD(@ProjectID,'Dispatched Date');
  IF NULLIF(@DateColumn,'')IS NULL SELECT @DateColumn=ColName FROM dbo.usf_GetColumnNameForReport_NonDD(@ProjectID,'Dispatch Date');
  IF NULLIF(@DateColumn,'')IS NULL BEGIN SELECT CAST(0 AS bit)Success,@ProjectName ProjectName,@ExpectedCount ExpectedCount,0 ActualCount,0 UpdatedCount,'Dispatch date mapping not found.'Reason;RETURN;END;
@@ -211,6 +251,11 @@ BEGIN
  SET @Sql=N'UPDATE T SET IsVerify=1,BillingPeriod=@BillingPeriod,BillingAddedBy=CONVERT(nvarchar(100),@BillingAddedBy),BillingAddedDate=REPLACE(CONVERT(nvarchar(11),GETDATE(),106),'' '',''-'') FROM Commitment.dbo.WBT_TrackingSheet T WHERE T.ProjectID=@ProjectID AND NULLIF(LTRIM(RTRIM(T.BillingPeriod)),'''') IS NULL AND ISDATE(T.'+QUOTENAME(@DateColumn)+N')=1 AND CONVERT(date,T.'+QUOTENAME(@DateColumn)+N') BETWEEN @From AND @To'+@StatusFilter+CASE WHEN @ProjectID=5 THEN N' AND ISNULL(T.[Temp32],'''')<>''''' ELSE N'' END+N';SET @Updated=@@ROWCOUNT;';
  EXEC sys.sp_executesql @Sql,N'@ProjectID int,@From date,@To date,@BillingPeriod nvarchar(100),@BillingAddedBy int,@Updated int OUTPUT',@ProjectID,@From,@To,@BillingPeriod,@BillingAddedBy,@UpdatedCount OUTPUT;
  IF @UpdatedCount<>@ExpectedCount BEGIN ROLLBACK;SELECT CAST(0 AS bit)Success,@ProjectName ProjectName,@ExpectedCount ExpectedCount,@ActualCount ActualCount,@UpdatedCount UpdatedCount,'Updated count does not match displayed count.'Reason;RETURN;END;
+ IF EXISTS(SELECT 1 FROM InfinityBilling.dbo.ProjectBillingDetails WITH(UPDLOCK,HOLDLOCK) WHERE ProjectId=@ProjectID AND LTRIM(RTRIM(BillingPeriod))=LTRIM(RTRIM(@BillingPeriod)))
+  UPDATE InfinityBilling.dbo.ProjectBillingDetails SET BillingCycle=@BillingCycle,BillingSendBy=@BillingAddedBy,BillingSendDate=ISNULL(BillingSendDate,GETDATE()),CurrentStatus=ISNULL(CurrentStatus,'Pending'),Client=@ProjectName WHERE ProjectId=@ProjectID AND LTRIM(RTRIM(BillingPeriod))=LTRIM(RTRIM(@BillingPeriod));
+ ELSE
+  INSERT InfinityBilling.dbo.ProjectBillingDetails(ProjectId,BillingPeriod,BillingCycle,BillingSendBy,BillingSendDate,CurrentStatus,AddedDate,Client)
+  VALUES(@ProjectID,@BillingPeriod,@BillingCycle,@BillingAddedBy,GETDATE(),'Pending',GETDATE(),@ProjectName);
  COMMIT;
  SELECT CAST(1 AS bit)Success,@ProjectName ProjectName,@ExpectedCount ExpectedCount,@ActualCount ActualCount,@UpdatedCount UpdatedCount,''Reason;
 END

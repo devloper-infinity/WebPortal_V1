@@ -282,7 +282,7 @@ namespace WebPortal.Admin
             return Serialize(new
             {
                 FileName = safeProject + "-Billing Details-" + fromDate.ToString("dd-MMM-yyyy") + "-" + toDate.ToString("dd-MMM-yyyy") + ".xlsx",
-                Content = Convert.ToBase64String(BuildExcel(selected.Table, project))
+                Content = Convert.ToBase64String(BuildExcel(GetBillableTable(selected.Table, project), project))
             });
         }
 
@@ -341,7 +341,7 @@ namespace WebPortal.Admin
                 bool validateUpdate = (domain.Equals("Title", StringComparison.OrdinalIgnoreCase) && project != "364-005") || domain.Equals("Valuation", StringComparison.OrdinalIgnoreCase) || domain.Equals("Freight", StringComparison.OrdinalIgnoreCase) || domain.StartsWith("Underwriting", StringComparison.OrdinalIgnoreCase);
                 if (validateUpdate)
                 {
-                    int billableCount = domain.Equals("Title", StringComparison.OrdinalIgnoreCase) ? CountTitleBillableRows(table) : table.Rows.Count;
+                    int billableCount = domain.Equals("Title", StringComparison.OrdinalIgnoreCase) ? CountTitleBillableRows(table) : GetBillableTable(table, project).Rows.Count;
                     DataRow validation = UpdateBillingProject(domain, project, fromDate, toDate, billableCount, billingAddedBy);
                     if (validation == null || !Convert.ToBoolean(validation["Success"]))
                     {
@@ -351,7 +351,7 @@ namespace WebPortal.Admin
                 }
                 string summary;
                 summaries.TryGetValue(project, out summary);
-                byte[] attachment = BuildExcel(table, project);
+                byte[] attachment = BuildExcel(GetBillableTable(table, project), project);
                 string body = BuildAutoBillingEmailBody(domain, project, fromDate, summary);
                 using (var mail = new MailMessage()) using (var stream = new MemoryStream(attachment))
                 {
@@ -425,6 +425,29 @@ WHERE LTRIM(RTRIM(P.ProjectName))=LTRIM(RTRIM(@ProjectName))
                     !status.StartsWith("On Hold", StringComparison.OrdinalIgnoreCase)) count++;
             }
             return count;
+        }
+
+        private static DataTable GetBillableTable(DataTable source, string project)
+        {
+            DataTable table = source.Copy();
+            if (project != "6006" && project != "6009" && project != "213") return table;
+            DataColumn orderColumn = null, billingTypeColumn = null;
+            foreach (DataColumn column in table.Columns)
+            {
+                string name = column.ColumnName.Replace(" ", "").Replace("#", "");
+                if (name.Equals("Order", StringComparison.OrdinalIgnoreCase) || name.Equals("OrderNo", StringComparison.OrdinalIgnoreCase)) orderColumn = column;
+                if (name.Equals("BillingType", StringComparison.OrdinalIgnoreCase)) billingTypeColumn = column;
+            }
+            for (int index = table.Rows.Count - 1; index >= 0; index--)
+            {
+                string order = orderColumn == null ? "" : Convert.ToString(table.Rows[index][orderColumn]).ToLowerInvariant().Replace("-", "").Replace(" ", "");
+                string type = billingTypeColumn == null ? "" : Convert.ToString(table.Rows[index][billingTypeColumn]).Trim();
+                if (type.Equals("Update", StringComparison.OrdinalIgnoreCase) || order.Contains("update") ||
+                    order.Contains("updat") || order.Contains("udpate") || order.Contains("upadte") ||
+                    order.Contains("udapte") || order.Contains("udate") || order.Contains("updt"))
+                    table.Rows.RemoveAt(index);
+            }
+            return table;
         }
 
         private static DataRow UpdateUnderwritingBillingProject(string domain, string project, DateTime from, DateTime to, int expectedCount, int billingAddedBy)

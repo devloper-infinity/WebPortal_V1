@@ -743,7 +743,7 @@ namespace WebPortal.App_Code.DAL
         #endregion
 
         #region New Section for Detailed Feedback Report - Servicing
-        private SqlCommand ServicingReportCommand(string existingProcedure, string selectedProcedure)
+        private SqlCommand ServicingReportCommand(string existingProcedure, string selectedProcedure, bool includeReportToDate = false)
         {
             object batch = System.Web.HttpContext.Current == null ? null : System.Web.HttpContext.Current.Session["ServicingDetailedFeedbackBatchID"];
             SqlCommand cmd = SQLHelper.GetCommand(CommandType.StoredProcedure, batch == null ? existingProcedure : selectedProcedure);
@@ -751,25 +751,27 @@ namespace WebPortal.App_Code.DAL
             {
                 cmd.Parameters.Add("@BatchID", SqlDbType.UniqueIdentifier).Value = (Guid)batch;
                 cmd.Parameters.Add("@UserID", SqlDbType.Int).Value = int.Parse(System.Web.HttpContext.Current.User.Identity.Name);
+                if (includeReportToDate)
+                    cmd.Parameters.Add("@ReportToDate", SqlDbType.Date).Value = Convert.ToDateTime(System.Web.HttpContext.Current.Session["ServicingDetailedFeedbackToDate"]).Date;
             }
             return cmd;
         }
         public DataTable WeeklyGraphicalView_Servicing_Infinity()
         {
-            SqlCommand cmd = ServicingReportCommand("usp_WeeklyGraphicalView_QCDate_Servicing_Infinity", "usp_ServicingDFR_WeeklyGraphicalView");
+            SqlCommand cmd = ServicingReportCommand("usp_WeeklyGraphicalView_QCDate_Servicing_Infinity", "usp_ServicingDFR_WeeklyGraphicalView", true);
             DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
             return dt;
         }
 
         public DataTable ClientwiseErrorTrending_Servicing_Infinity()
         {
-            SqlCommand cmd = ServicingReportCommand("usp_ClientwiseErrorTrending_Servicing_Infinity", "usp_ServicingDFR_ClientwiseErrorTrending");
+            SqlCommand cmd = ServicingReportCommand("usp_ClientwiseErrorTrending_Servicing_Infinity", "usp_ServicingDFR_ClientwiseErrorTrending", true);
             DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
             return dt;
         }
         public DataTable ReviewerwiseErrorTrending_Servicing_Infinity()
         {
-            SqlCommand cmd = ServicingReportCommand("usp_ReviewerwiseErrorTrending_Servicing_Infinity", "usp_ServicingDFR_ReviewerwiseErrorTrending");
+            SqlCommand cmd = ServicingReportCommand("usp_ReviewerwiseErrorTrending_Servicing_Infinity", "usp_ServicingDFR_ReviewerwiseErrorTrending", true);
             DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
             return dt;
         }
@@ -788,33 +790,33 @@ namespace WebPortal.App_Code.DAL
 
         public DataTable Reviewerwiseclientwiseerrors_Servicing_Infinity()
         {
-            SqlCommand cmd = ServicingReportCommand("usp_Reviewerwiseclientwiseerror_Servicing_Infinity", "usp_ServicingDFR_ReviewerClientError");
+            SqlCommand cmd = ServicingReportCommand("usp_Reviewerwiseclientwiseerror_Servicing_Infinity", "usp_ServicingDFR_ReviewerClientError", true);
             DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
             return dt;
         }
         public DataTable ReviewerQCClientwiseerrors_Servicing_Infinity()
         {
-            SqlCommand cmd = ServicingReportCommand("usp_ReviewerwiseQCwiseclientwiseerror_Servicing_Infinity", "usp_ServicingDFR_ReviewerQCClientError");
+            SqlCommand cmd = ServicingReportCommand("usp_ReviewerwiseQCwiseclientwiseerror_Servicing_Infinity", "usp_ServicingDFR_ReviewerQCClientError", true);
             DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
             return dt;
         }
 
         public DataTable QCersPerformance_Servicing_Infinity()
         {
-            SqlCommand cmd = ServicingReportCommand("usp_WeeklyQCerDetails_Servicing_Infinity", "usp_ServicingDFR_QCerPerformance");
+            SqlCommand cmd = ServicingReportCommand("usp_WeeklyQCerDetails_Servicing_Infinity", "usp_ServicingDFR_QCerPerformance", true);
             DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
             return dt;
         }
 
         public DataTable CategorySheet_Servicing_Infinity()
         {
-            SqlCommand cmd = ServicingReportCommand("usp_CategoryTrending_Servicing_Infinity", "usp_ServicingDFR_Category");
+            SqlCommand cmd = ServicingReportCommand("usp_CategoryTrending_Servicing_Infinity", "usp_ServicingDFR_Category", true);
             DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
             return dt;
         }
         public DataTable SubCategorySheet_Servicing_Infinity()
         {
-            SqlCommand cmd = ServicingReportCommand("usp_SubCategoryTrending_Servicing_Infinity", "usp_ServicingDFR_SubCategory");
+            SqlCommand cmd = ServicingReportCommand("usp_SubCategoryTrending_Servicing_Infinity", "usp_ServicingDFR_SubCategory", true);
             DataTable dt = SQLHelper.ExecuteDataTableCmd(cmd);
             return dt;
         }

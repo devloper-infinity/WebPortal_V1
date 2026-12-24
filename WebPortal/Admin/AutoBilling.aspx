@@ -621,6 +621,18 @@
                     { label:'On Hold', field:['Status','OrderStatus','Final Status'], equals:'On Hold', aggregate:'count' }
                 ]
             };
+            var finalPolicyTemplate = {
+                title: '{project}-Client Billing - {period} ({type})',
+                type: 'Final Policy',
+                columns: [
+                    { label:'Project#', value:'project' },
+                    { label:'Type', value:'Final Policy' },
+                    { label:'Total Orders', aggregate:'count' },
+                    { label:'Dispatched', field:['Status','OrderStatus','Final Status'], equals:'Completed', aggregate:'count' },
+                    { label:'Cancelled', field:['Status','OrderStatus','Final Status'], equals:'Cancelled', aggregate:'count' },
+                    { label:'On Hold', field:['Status','OrderStatus','Final Status'], equals:'On Hold', aggregate:'count' }
+                ]
+            };
             var valuationTemplate = {
                 title: '{project}-Client Billing - {period}',
                 columns: [
@@ -664,7 +676,7 @@
                 columns: [
                     { label: 'Project#', value: 'project' },
                     { label: 'Type', value: 'QC Appraisal' },
-                    { label: 'Total Orders', aggregate: 'count' },
+                    { label: 'Total Orders', aggregate: 'billableUpdateOrders' },
                     {
                         label: 'Original files', aggregate: 'count', match: 'all', conditions: [
                             { field: ['Order #', 'Order#', 'OrderNo', 'Order No'], notContains: 'Update' }
@@ -672,7 +684,8 @@
                     },
                     {
                         label: 'Update files', aggregate: 'count', match: 'any', conditions: [{ field: ['Order #', 'Order#', 'OrderNo', 'Order No'], contains: 'Update' }]
-                    }
+                    },
+                    { label: 'Invalid Update Spelling', aggregate: 'invalidUpdateOrders' }
                 ]
             };
             var ValuationProductTemplate = {
@@ -687,16 +700,20 @@
                     { label: '1004D Product', field: ['Product Type'], Contains: '1004D', aggregate: 'count' }
                 ]
             };
+            var originalUpdateProductTemplate6009Default = $.extend(true, {}, originalUpdateProductTemplate6009);
+            originalUpdateProductTemplate6009Default.columns[2].aggregate = 'count';
+            originalUpdateProductTemplate6009Default.columns.pop();
             var ValuationProductMappingTemplate = {
                 title: '{project}-Client Billing {period}',
                 columns: [
                     { label: 'Project#', value: 'project' },
-                    { label: 'Total Orders', aggregate: 'count' },
+                    { label: 'Total Orders', aggregate: 'billableUpdateOrders' },
                     { label: 'Primary', field: ['Billing Type'], equals: ['Primary'], aggregate: 'count' },
                     { label: 'Secondary', field: ['Billing Type'], equals: 'Secondary', aggregate: 'count' },
                     { label: 'Supplementary', field: ['Billing Type'], equals: 'Supplementary', aggregate: 'count' },
                     { label: 'Update', field: ['Billing Type'], equals: 'Update', aggregate: 'count' },
-                    { label: 'Mapping Not Set', field: ['Billing Type'], equals: 'Mapping Not Set', aggregate: 'count' }
+                    { label: 'Mapping Not Set', field: ['Billing Type'], equals: 'Mapping Not Set', aggregate: 'count' },
+                    { label: 'Invalid Update Spelling', aggregate: 'invalidUpdateOrders' }
                     
                 ]
             };
@@ -755,6 +772,7 @@
             $.each(['1002', '1014', '1018', '183-002', '183-004', '183-005', '183-006','343', '347', '364', '364-002', '364-006', '364-005', '364-010', '364-012', '364-013','371','388','414-002','801','809','888'], function (_, project) {
                 summaryTemplates[project] = commitmentTemplate;
             });
+            summaryTemplates['694-002'] = finalPolicyTemplate;
             $.each(['3003-002', '711'], function (_, project) {
                 summaryTemplates[project] = FreightTemplate;
             });
@@ -776,8 +794,11 @@
             $.each(['6007','206-001'], function (_, project) {
                 summaryTemplates[project] = originalUpdateProductTemplate;
             });
-            $.each(['6009','6013','6014'], function (_, project) {
+            $.each(['213','6009'], function (_, project) {
                 summaryTemplates[project] = originalUpdateProductTemplate6009;
+            });
+            $.each(['6013','6014'], function (_, project) {
+                summaryTemplates[project] = originalUpdateProductTemplate6009Default;
             });
             // $.each(['303-003','476'], function (_, project) {
             //     summaryTemplates[project] = commitmentTemplateProductbased;
@@ -882,8 +903,26 @@
             }
             function repeat694Headers(){var h='<th>Dispatched</th><th>Cancelled</th><th>In process</th><th>Document Hyperlinked</th><th>Total</th>';return h+h;}
             function repeat694ProcessHeaders(){var h='<th>Total Orders</th><th>Dispatched</th><th>Cancelled</th><th>In process/Query</th><th>Less than 800 Orders (Char)</th><th>Greater than 800 Orders (Char)</th><th>Greater than 800+ Char for Billing</th><th>Document Hyperlinked</th>';return h+h;}
-            function summaryValue(c,project,t){if(c.value)return c.value==='project'?project:c.value;if(c.aggregate==='sum')return numericSum(t,c.field);if(c.aggregate==='remainingRecords')return Math.max(0,numericSum(t,['No of Records','No. of Records','Number of Records'])-numericSum(t,['No of Dispatched Records','No. of Dispatched Records','Dispatched Record','Dispatched Records'])-numericSum(t,['Cancelled Record','Cancelled Records','Rejected Record','Rejected Records']));if(c.aggregate==='count'){if(c.conditions)return $.grep(t.Rows,function(r){var hits=$.map(c.conditions,function(x){var i=columnIndex(t,x.field),v=i<0?'':String(r[i]||'').toLowerCase();return x.contains?v.indexOf(String(x.contains).toLowerCase())>=0:v.indexOf(String(x.notContains).toLowerCase())<0;});return c.match==='any'?$.inArray(true,hits)>=0:$.inArray(false,hits)<0;}).length;if(!c.field)return t.Rows.length;var i=columnIndex(t,c.field);if(i<0)return 0;if(c.contains)return $.grep(t.Rows,function(r){return String(r[i]||'').toLowerCase().indexOf(String(c.contains).toLowerCase())>=0;}).length;if(c.notContains)return $.grep(t.Rows,function(r){return String(r[i]||'').toLowerCase().indexOf(String(c.notContains).toLowerCase())<0;}).length;var values=$.isArray(c.equals)?c.equals:[c.equals];values=$.map(values,function(v){return $.trim(String(v||'')).toLowerCase();});return $.grep(t.Rows,function(r){return $.inArray($.trim(String(r[i]||'')).toLowerCase(),values)>=0;}).length;}return c.aggregate==='first'?first(t,c.field):'';}
+            function summaryValue(c,project,t){
+                if(c.value)return c.value==='project'?project:c.value;
+                if(c.aggregate==='billableUpdateOrders')return $.grep(t.Rows,function(r){return !isUpdateOrder(t,r);}).length;
+                if(c.aggregate==='invalidUpdateOrders')return invalidUpdateOrders(t);
+                if(c.aggregate==='sum')return numericSum(t,c.field);
+                if(c.aggregate==='remainingRecords')return Math.max(0,numericSum(t,['No of Records','No. of Records','Number of Records'])-numericSum(t,['No of Dispatched Records','No. of Dispatched Records','Dispatched Record','Dispatched Records'])-numericSum(t,['Cancelled Record','Cancelled Records','Rejected Record','Rejected Records']));
+                if(c.aggregate==='count'){
+                    if(c.conditions)return $.grep(t.Rows,function(r){var hits=$.map(c.conditions,function(x){var i=columnIndex(t,x.field),v=i<0?'':String(r[i]||'').toLowerCase();return x.contains?v.indexOf(String(x.contains).toLowerCase())>=0:v.indexOf(String(x.notContains).toLowerCase())<0;});return c.match==='any'?$.inArray(true,hits)>=0:$.inArray(false,hits)<0;}).length;
+                    if(!c.field)return t.Rows.length;
+                    var i=columnIndex(t,c.field);if(i<0)return 0;
+                    if(c.contains)return $.grep(t.Rows,function(r){return String(r[i]||'').toLowerCase().indexOf(String(c.contains).toLowerCase())>=0;}).length;
+                    if(c.notContains)return $.grep(t.Rows,function(r){return String(r[i]||'').toLowerCase().indexOf(String(c.notContains).toLowerCase())<0;}).length;
+                    var values=$.isArray(c.equals)?c.equals:[c.equals];values=$.map(values,function(v){return $.trim(String(v||'')).toLowerCase();});
+                    return $.grep(t.Rows,function(r){return $.inArray($.trim(String(r[i]||'')).toLowerCase(),values)>=0;}).length;
+                }
+                return c.aggregate==='first'?first(t,c.field):'';
+            }
             function columnIndex(t,names){var found=-1,clean=function(v){return $.trim(String(v||'')).replace(/\s+/g,' ').toLowerCase();};$.each(names||[],function(_,n){$.each(t.Columns,function(i,c){if(clean(c)===clean(n))found=i;});});return found;}
+            function isUpdateOrder(t,r){var oi=columnIndex(t,['Order #','Order#','OrderNo','Order No']),bi=columnIndex(t,['Billing Type']),o=String(oi<0?'':r[oi]||'').toLowerCase().replace(/[-\s]/g,''),b=$.trim(String(bi<0?'':r[bi]||'')).toLowerCase();return b==='update'||/update|updat|udpate|upadte|udapte|udate|updt/.test(o);}
+            function invalidUpdateOrders(t){var oi=columnIndex(t,['Order #','Order#','OrderNo','Order No']),bi=columnIndex(t,['Billing Type']),bad=[];$.each(t.Rows,function(_,r){var raw=$.trim(String(oi<0?'':r[oi]||'')),compact=raw.toLowerCase().replace(/[-\s]/g,''),type=$.trim(String(bi<0?'':r[bi]||'')).toLowerCase(),correct=/update(?:\d+)?$/.test(compact),looks=type==='update'||/updat|udpate|upadte|udapte|udate|updt/.test(compact);if(looks&&!correct)bad.push(raw||'(blank order #)');});return bad.length?bad.join(', '):'None';}
             function first(t,names){var i=columnIndex(t,names);return i>=0&&t.Rows.length?t.Rows[0][i]:'';}
             function activateTab(i) { $('.autobilling-tab,.autobilling-pane').removeClass('active');$('[data-index="'+i+'"]').addClass('active'); }
             function showMessage(s) { $('#autobilling_result_panel').hide();$('#autobilling_message').text(s).show(); }
