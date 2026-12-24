@@ -10,9 +10,6 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
     <link rel="stylesheet" href="https://unicons.iconscout.com/release/v4.0.8/css/line.css">
 
-    <!-- added for New dashboard  -->
-    <link href="https://unicons.iconscout.com/release/v4.0.0/css/line.css" rel="stylesheet">
-
     <!-- Font Awesome Icons -->
     <script src="../plugins/jquery/jquery.min.js"></script>
     <link rel="stylesheet" href="../plugins/fontawesome-free/css/all.min.css">
