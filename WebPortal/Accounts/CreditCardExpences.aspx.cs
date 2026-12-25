@@ -16,8 +16,11 @@ namespace WebPortal.Accounts
     public partial class CreditCardExpences : Page
     {
         private const string TableName = "dbo.PersonalCCExpence";
+      
         private const int MaxUpload = 2 * 1024 * 1024;
+       
         private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
+      
         private static readonly string[] RequiredHeaders =
         {
             "Month", "Year", "Header", "SubHeader", "TransactionDate", "Description", "Amount", "CardNumber", "Remark"
