@@ -13,6 +13,7 @@ namespace WebPortal.App_Code.DAL
         {
             const string sql = @"SELECT TOP (1) h.HeaderID, h.Header, h.DomainName, h.Product, h.PayTo,
        ISNULL(d.ProjectID, 0) AS ProjectID, ISNULL(p.ProjectName, '') AS ProjectName,
+       h.EffectiveDate AS HeaderEffectiveDate,
        CASE WHEN ISDATE(h.EffectiveDate)=1 THEN CONVERT(char(10), CONVERT(datetime,h.EffectiveDate),23) ELSE '' END AS EffectiveFrom,
        CONVERT(char(10),d.ActiveThrough,23) AS EffectiveTo
 FROM dbo.CCInvoiceHeaders h

@@ -262,6 +262,7 @@ FROM dbo.CCInvoiceMonthlyData WHERE [Month]=@Month AND [Year]=@Year ORDER BY Dat
                 foreach (DataRow product in products.Rows)
                 {
                     var row = fields.ToDictionary(key => key, key => DetailsValue(product, key));
+                    row["EffectiveFrom"] = row["EffectiveFrom"] ?? DetailsValue(product, "EffectiveDate");
                     row["ProductStatus"] = DetailsValue(product, "ProductStatus");
                     row["SubHeader1"] = DetailsValue(product, "SubHeader1");
                     row["HeaderID"] = Convert.ToInt32(product["HeaderID"]);

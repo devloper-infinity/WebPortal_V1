@@ -189,6 +189,16 @@ namespace WebPortal.IT
                 result[column.ColumnName] = value == DBNull.Value ? null : value;
             }
             result["CanManage"] = true;
+            foreach (string column in new[] { "HeaderEffectiveDate", "EffectiveDate", "EffectiveFrom" })
+            {
+                if (row.Table.Columns.Contains(column) &&
+                    DateTime.TryParse(Convert.ToString(row[column], CultureInfo.InvariantCulture),
+                        CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out DateTime effectiveDate))
+                {
+                    result["EffectiveFrom"] = effectiveDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                    break;
+                }
+            }
             return new JavaScriptSerializer().Serialize(result);
         }
 

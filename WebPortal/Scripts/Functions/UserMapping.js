@@ -393,6 +393,9 @@
                     busy(false);
                     return;
                 }
+                var effectiveDateInput = $('#um_user_from');
+                effectiveDateInput[0].defaultValue = um.context.EffectiveFrom || '';
+                if (!effectiveDateInput.val()) effectiveDateInput.val(effectiveDateInput[0].defaultValue);
                 $.when(loadEmployees(), loadProjects(), loadDomains(), refreshUsers()).done(function () { bindResources(); }).fail(function (xhr) { showMessage('Unable to load page', errorMessage(xhr)); }).always(function () { busy(false); });
             }).fail(function (xhr) { busy(false); $('#um_context').text(errorMessage(xhr)); $('.um-tabs, .tab-content').hide(); });
         }).fail(function (xhr) { busy(false); showMessage('Unable to load invoice details', errorMessage(xhr)); });
@@ -406,7 +409,7 @@
             if (code === 'Other' && !$.trim($('#um_other').val())) return fail('#um_user_error', 'Enter the other user name.');
             busy(true);
             api('AddInvoiceUser', { headerID: um.headerID, code: code, otherUser: $('#um_other').val(), emailAddress: selected.attr('data-email') || '', effectiveDate: dateValue })
-                .done(function (res) { if (Number(res.d) > 0) { $('#um_employee').val(''); $('#um_other,#um_user_from').val(''); $('#um_other_wrap').hide(); refreshUsers(); showMessage('Saved', 'Invoice user added successfully.'); } else fail('#um_user_error', 'The user was not added. Check for a duplicate mapping.'); })
+                .done(function (res) { if (Number(res.d) > 0) { $('#um_employee,#um_other').val(''); $('#um_user_from').val(function () { return this.defaultValue; }); $('#um_other_wrap').hide(); refreshUsers(); showMessage('Saved', 'Invoice user added successfully.'); } else fail('#um_user_error', 'The user was not added. Check for a duplicate mapping.'); })
                 .fail(function (xhr) { fail('#um_user_error', errorMessage(xhr)); }).always(function () { busy(false); });
         });
 

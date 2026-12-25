@@ -48,6 +48,7 @@
     <Content Include="Admin\ProjectTrackingFieldConfiguration.aspx" />
     <Content Include="Admin\ProjectTrackingReport.aspx" />
     <Content Include="Authorization.config" />
+    <Content Include="Scripts\Accounts\CreditCardExpences.js" />
     <Content Include="Scripts\AuthorizationClient.js" />
     <Reference Include="AjaxControlToolkit, Version=4.5.7.1213, Culture=neutral, PublicKeyToken=28f01b0e84b6d53e, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
