@@ -239,28 +239,16 @@
         return typeof lmsearchdetails_data === "string" ? JSON.parse(lmsearchdetails_data || "[]") : (lmsearchdetails_data || []);
     }
 
-    function lmsearchdetails_formatDate(lmsearchdetails_value) {
-        var lmsearchdetails_match = typeof lmsearchdetails_value === "string" && /\/Date\((-?\d+)(?:[+-]\d+)?\)\//.exec(lmsearchdetails_value);
-        var lmsearchdetails_date = lmsearchdetails_match ? new Date(parseInt(lmsearchdetails_match[1], 10)) : new Date(lmsearchdetails_value);
-        if (isNaN(lmsearchdetails_date.getTime())) return "";
+    function lmsearchdetails_currentDate() {
+        var lmsearchdetails_today = new Date();
         var lmsearchdetails_pad = function (lmsearchdetails_number) { return String(lmsearchdetails_number).padStart(2, "0"); };
-        return lmsearchdetails_pad(lmsearchdetails_date.getMonth() + 1) + "/" + lmsearchdetails_pad(lmsearchdetails_date.getDate()) + "/" + lmsearchdetails_date.getFullYear();
-    }
-
-    function lmsearchdetails_reviewIsComplete() {
-        return $.trim(lmsearchdetails_value("qcername")).length > 0;
+        return lmsearchdetails_pad(lmsearchdetails_today.getMonth() + 1) + "/" + lmsearchdetails_pad(lmsearchdetails_today.getDate()) + "/" + lmsearchdetails_today.getFullYear();
     }
 
     function lmsearchdetails_applyReviewState() {
-        var lmsearchdetails_isComplete = lmsearchdetails_reviewIsComplete();
-        $(lmsearchdetails_element("btnsubmit")).prop("disabled", !lmsearchdetails_isComplete);
-        $(lmsearchdetails_element("btncomplete")).prop("disabled", !lmsearchdetails_isComplete);
-        $(lmsearchdetails_element("reviewpending")).toggle(!lmsearchdetails_isComplete);
-        $("#lmsearchdetails_table .lmsearchdetails_edit").prop("disabled", !lmsearchdetails_isComplete);
-    }
-
-    function lmsearchdetails_showReviewPendingMessage() {
-        NativePopup.fire("Review pending", "The review process has not yet been completed. Please contact the administrator.", "warning");
+        $(lmsearchdetails_element("btnsubmit")).prop("disabled", false);
+        $(lmsearchdetails_element("btncomplete")).prop("disabled", false);
+        $("#lmsearchdetails_table .lmsearchdetails_edit").prop("disabled", false);
     }
 
     function lmsearchdetails_bindUser() {
@@ -286,8 +274,8 @@
             var lmsearchdetails_loanID = lmsearchdetails_payload.loanID || lmsearchdetails_loan.LoanID || "";
             lmsearchdetails_element("client").value = lmsearchdetails_client;
             lmsearchdetails_element("loanid").value = lmsearchdetails_loanID;
-            lmsearchdetails_element("qcername").value = lmsearchdetails_loan.taskAssignedUser || "";
-            lmsearchdetails_element("qcerdate").value = lmsearchdetails_formatDate(lmsearchdetails_loan.completedDate);
+            lmsearchdetails_element("qcername").value = "";
+            lmsearchdetails_element("qcerdate").value = lmsearchdetails_currentDate();
             lmsearchdetails_applyReviewState();
             lmsearchdetails_element("clientinfo").innerHTML = "Feedback Information for - <b style='color:green;'>" + lmsearchdetails_escape(lmsearchdetails_client) + "</b>";
             lmsearchdetails_bindTasks();
@@ -340,29 +328,17 @@
                 OrderDate: lmsearchdetails_payload.orderDate || "", Process: lmsearchdetails_taskName, Review: lmsearchdetails_value("reviewer"),
                 StartDatetime: "", Script: lmsearchdetails_payload.script || ""
             }, function () {
-                lmsearchdetails_bindTaskReviewer(lmsearchdetails_taskName);
+                lmsearchdetails_bindTaskReviewer();
                 lmsearchdetails_bindFeedback(lmsearchdetails_isAtr ? "ATR" : "Other", lmsearchdetails_select.value);
             });
         }
         return false;
     }
 
-    function lmsearchdetails_bindTaskReviewer(lmsearchdetails_taskName) {
-        lmsearchdetails_post("GetLoanDetailsbyLoanID_LauraMac", {
-            RecordID: parseInt(lmsearchdetails_payload.recordID || lmsearchdetails_payload.loanID, 10) || 0,
-            Process: lmsearchdetails_payload.process || lmsearchdetails_payload.script || "",
-            TaskName: lmsearchdetails_taskName
-        }, function (lmsearchdetails_result) {
-            var lmsearchdetails_data = lmsearchdetails_parse(lmsearchdetails_result);
-            if (lmsearchdetails_data.length) {
-                lmsearchdetails_element("qcername").value = lmsearchdetails_data[0].taskAssignedUser || "";
-                lmsearchdetails_element("qcerdate").value = lmsearchdetails_formatDate(lmsearchdetails_data[0].completedDate);
-            } else {
-                lmsearchdetails_element("qcername").value = "";
-                lmsearchdetails_element("qcerdate").value = "";
-            }
-            lmsearchdetails_applyReviewState();
-        });
+    function lmsearchdetails_bindTaskReviewer() {
+        lmsearchdetails_element("qcername").value = "";
+        lmsearchdetails_element("qcerdate").value = lmsearchdetails_currentDate();
+        lmsearchdetails_applyReviewState();
     }
 
     function lmsearchdetails_feedbackRequest(lmsearchdetails_type, lmsearchdetails_processID) {
@@ -395,16 +371,6 @@
     }
 
     function lmsearchdetails_submit() {
-        if (!lmsearchdetails_reviewIsComplete())
-        {
-         //   lmsearchdetails_showReviewPendingMessage();
-
-            const today = new Date();
-            const formattedDate = today.toLocaleDateString('en-GB', {day: '2-digit',month: 'short',year: 'numeric'}).replace(/ /g, '-');
-            $("#lmsearchdetails_qcerdate").val(formattedDate);
-
-            return false;
-        }
         var lmsearchdetails_task = lmsearchdetails_element("task");
         var lmsearchdetails_processID = parseInt(lmsearchdetails_task.value, 10) || 0;
         var lmsearchdetails_taskName = lmsearchdetails_task.options[lmsearchdetails_task.selectedIndex].text;
@@ -451,11 +417,6 @@
     }
 
     function lmsearchdetails_edit(lmsearchdetails_index) {
-        if (!lmsearchdetails_reviewIsComplete())
-        {
-            lmsearchdetails_showReviewPendingMessage();
-            return false;
-        }
         var lmsearchdetails_row = lmsearchdetails_rows[lmsearchdetails_index];
         if (!lmsearchdetails_row) return false;
         lmsearchdetails_element("editkey").value = lmsearchdetails_row["Feedback Key"] || "";
@@ -487,7 +448,6 @@
     }
 
     function lmsearchdetails_complete() {
-        if (!lmsearchdetails_reviewIsComplete()) { lmsearchdetails_showReviewPendingMessage(); return false; }
         var lmsearchdetails_task = lmsearchdetails_element("task");
         if (!lmsearchdetails_task.value) { NativePopup.fire("Validation", "Please select task.", "warning"); return false; }
         lmsearchdetails_post("CompleteLoan", {

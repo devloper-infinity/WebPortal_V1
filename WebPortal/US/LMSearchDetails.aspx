@@ -592,10 +592,6 @@
             <div class="condition-card-body">
                 <div class="main-container">
 
-                    <div id="lmsearchdetails_reviewpending" class="review-pending-message" role="alert" style="display:block;">
-                        The review process has not yet been completed. Please contact the administrator.
-                    </div>
-
                     <div class="my-row">
                         <div class="my-col-6">
                             <label><b>Client</b></label>
