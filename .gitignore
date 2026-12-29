@@ -680,3 +680,6 @@ FodyWeavers.xsd
 /WebPortal/Scripts/Search/VerifyBilling.js
 /WebPortal/Scripts/UIScripts/sweetalert2.all.min.js
 /WebPortal/Scripts/UIScripts/sweetalert2.css
+!/WebPortal/Accounts/CreditCardExpencesReport.aspx
+!/WebPortal/Accounts/CreditCardExpencesReport.aspx.cs
+!/WebPortal/Accounts/CreditCardExpencesReport.aspx.designer.cs

@@ -24,7 +24,7 @@
                 { data: null, title: "Sr. No.", searchable: false, defaultContent: "" },
                 column("Header", "Header"), column("SubHeader", "SubHeader"),
                 column("TransactionDate", "Transaction Date"), column("Description", "Description"),
-                column("CurrencyType", "Currency Type"), column("Amount", "Amount"),
+                column("Amount", "Amount in USD"),
                 column("CardNo", "Card No."), column("Remark", "Remark"),
                 column("AddedBy", "Added By"), column("AddedDate", "Added Date"),
                 { data: "ApprovalStatus", title: "Approval Status", render: function (status, type) {

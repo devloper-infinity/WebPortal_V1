@@ -260,7 +260,7 @@ namespace WebPortal.US
                 htParam.Add("Attachment", "");
             }
             lmsearchdetails_NewFileName = "";
-            returnvalue = 10;// new bllUS().InsertLauraMacFeedback(htParam);
+            returnvalue =  new bllUS().InsertLauraMacFeedback(htParam);
             return returnvalue;
         }
 

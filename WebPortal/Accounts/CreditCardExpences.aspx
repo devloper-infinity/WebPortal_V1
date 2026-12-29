@@ -59,5 +59,5 @@
         </div></div>
     </div>
     <script defer src="<%= ResolveUrl("~/plugins/datatables-fixedheader/js/dataTables.fixedHeader.min.js") %>"></script>
-    <script defer src="<%= ResolveUrl("~/Scripts/Accounts/CreditCardExpences.js") %>?v=4"></script>
+    <script defer src="<%= ResolveUrl("~/Scripts/Accounts/CreditCardExpences.js") %>?v=5"></script>
 </asp:Content>

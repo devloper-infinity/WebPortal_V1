@@ -3544,6 +3544,33 @@ VALUES(@HeaderID,@OriginalFileName,@StoredFileName,@StoredPath,GETDATE(),@Upload
             return dt;
         }
 
+        public DataTable GetCreditCardExpencesByCard(int year)
+        {
+            return GetCreditCardExpencesReport("dbo.usp_getCreditCartExpences_ByCard", year);
+        }
+
+        public DataTable GetCreditCardExpencesByHeader(int year)
+        {
+            return GetCreditCardExpencesReport("dbo.usp_getCreditCartExpences_ByHeader", year);
+        }
+
+        private static DataTable GetCreditCardExpencesReport(string procedure, int year)
+        {
+            using (SqlCommand command = SQLHelper.GetCommand(CommandType.StoredProcedure, procedure))
+            {
+                command.Parameters.Add("@Year", SqlDbType.Int).Value = year;
+                return SQLHelper.ExecuteDataTableCmd(command);
+            }
+        }
+
+        public DataTable GetCreditCardExpencesDetails()
+        {
+            using (SqlCommand command = SQLHelper.GetCommand(CommandType.StoredProcedure, "dbo.usp_getCreditCartExpences_Details"))
+            {
+                return SQLHelper.ExecuteDataTableCmd(command);
+            }
+        }
+
         public DataTable GetCCDataForVerification(string Month, string Year)
         {
             SqlCommand cmd = SQLHelper.GetCommand(System.Data.CommandType.StoredProcedure, "usp_GetCCDataForVerification");

@@ -1570,6 +1570,21 @@ namespace WebPortal.App_Code.BLL
         }
 
 
+        public DataTable GetCreditCardExpencesByCard(int year)
+        {
+            return dalMaster.GetCreditCardExpencesByCard(year);
+        }
+
+        public DataTable GetCreditCardExpencesByHeader(int year)
+        {
+            return dalMaster.GetCreditCardExpencesByHeader(year);
+        }
+
+        public DataTable GetCreditCardExpencesDetails()
+        {
+            return dalMaster.GetCreditCardExpencesDetails();
+        }
+
         public DataTable GetCCDataForVerification(string Month, string Year)
         {
             return dalMaster.GetCCDataForVerification(Month, Year);

@@ -1,4 +1,4 @@
-﻿using ClosedXML.Excel;
+using ClosedXML.Excel;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -19,11 +19,11 @@ namespace WebPortal.Accounts
       
         private const int MaxUpload = 2 * 1024 * 1024;
        
-        private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
+        private static readonly CultureInfo ExpenseCulture = CultureInfo.InvariantCulture;
       
         private static readonly string[] RequiredHeaders =
         {
-            "Month", "Year", "Header", "SubHeader", "TransactionDate", "Description", "Amount", "CardNumber", "Remark"
+            "Header", "SubHeader", "TransactionDate", "Description", "Amount", "CardNumber", "Remark"
         };
 
         [WebMethod]
@@ -199,13 +199,13 @@ namespace WebPortal.Accounts
                     var dateCell = row.Cell(header["TransactionDate"]);
                     DateTime date;
                     if (!dateCell.TryGetValue(out date) && !DateTime.TryParseExact(dateCell.GetString().Trim(),
-                        new[] { "yyyy-MM-dd", "dd-MMM-yyyy", "d-MMM-yyyy", "d/M/yyyy", "d-M-yyyy", "M/d/yyyy" }, Culture, DateTimeStyles.None, out date))
+                        new[] { "yyyy-MM-dd", "dd-MMM-yyyy", "d-MMM-yyyy", "d/M/yyyy", "d-M-yyyy", "M/d/yyyy" }, ExpenseCulture, DateTimeStyles.None, out date))
                         throw new ArgumentException("Excel row " + number + ": enter a valid transaction date.");
                     var amountCell = row.Cell(header["Amount"]);
                     decimal amount;
                     bool validAmount = amountCell.DataType == XLDataType.Number
                         ? amountCell.TryGetValue(out amount)
-                        : decimal.TryParse(amountCell.GetString().Trim(), NumberStyles.Number, Culture, out amount);
+                        : decimal.TryParse(amountCell.GetString().Trim(), NumberStyles.Number, ExpenseCulture, out amount);
                     if (!validAmount || Math.Abs(amount) >= 10000000000000000m || decimal.Round(amount, 2) != amount)
                         throw new ArgumentException("Excel row " + number + ": enter a valid amount with up to two decimal places.");
                     var cardCell = row.Cell(header["CardNumber"]);
@@ -220,7 +220,7 @@ namespace WebPortal.Accounts
                     item["Year"] = year;
                     item["Header"] = title;
                     item["SubHeader"] = row.Cell(header["SubHeader"]).GetString().Trim();
-                    item["TransactionDate"] = date.ToString("dd-MMM-yyyy", Culture);
+                    item["TransactionDate"] = date.ToString("dd-MMM-yyyy", ExpenseCulture);
                     item["Description"] = description;
                     item["CurrencyType"] = string.IsNullOrEmpty(currency) ? (object)DBNull.Value : currency;
                     item["Amount"] = amount;
@@ -266,7 +266,7 @@ namespace WebPortal.Accounts
         {
             if (month < 1 || month > 12 || year < 2000 || year > DateTime.Today.Year + 1)
                 throw new ArgumentException("Select a valid month and year.");
-            return Culture.DateTimeFormat.GetMonthName(month);
+            return ExpenseCulture.DateTimeFormat.GetMonthName(month);
         }
 
         private static SqlConnection OpenConnection()
@@ -283,7 +283,7 @@ namespace WebPortal.Accounts
             cmd.Parameters.Add("@AddedBy", SqlDbType.BigInt).Value = user;
         }
 
-        private static string Text(object value) { return Convert.ToString(value, Culture); }
+        private static string Text(object value) { return Convert.ToString(value, ExpenseCulture); }
 
         internal static string MaskCard(string value)
         {
@@ -294,8 +294,8 @@ namespace WebPortal.Accounts
         private static string DisplayDate(object value, bool includeTime)
         {
             DateTime date;
-            return DateTime.TryParse(Text(value), Culture, DateTimeStyles.None, out date)
-                ? date.ToString(includeTime ? "dd-MMM-yyyy hh:mm tt" : "dd-MMM-yyyy", Culture)
+            return DateTime.TryParse(Text(value), ExpenseCulture, DateTimeStyles.None, out date)
+                ? date.ToString(includeTime ? "dd-MMM-yyyy hh:mm tt" : "dd-MMM-yyyy", ExpenseCulture)
                 : "";
         }
 
